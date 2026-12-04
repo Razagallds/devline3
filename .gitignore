@@ -1,0 +1,9 @@
+# Datos generados en ejecución (mensajes de contacto, límites, logs)
+storage/*
+!storage/.htaccess
+
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
