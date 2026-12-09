@@ -23,8 +23,8 @@ const features: [name: string, items: string[]][] = [
     ['Caja', ['Apertura y cierre de turno', 'Arqueo de caja detallado', 'Registro de gastos', 'Historial de sesiones']],
     ['Reportes', ['Dashboard con métricas clave', 'Ventas por método de pago', 'Historial de transacciones', 'Exportación a Excel']],
     ['Clientes', ['Base de datos de clientes', 'Historial de compras', 'Datos tributarios', 'Kardex por producto']],
-    ['Seguridad', ['Roles: admin, supervisor y cajero', 'Contraseñas encriptadas', 'Registro de actividad (logs)', 'Control por usuario']],
-    ['Hardware', ['Ticketeras térmicas de 80 mm', 'Lectores de código de barras', 'Tickets con tu logo', 'Funciona sin internet']],
+    ['Seguridad', ['Roles: admin, cajero, mozo y cocina', 'Contraseñas encriptadas', 'Registro de actividad (logs)', 'Control por usuario']],
+    ['Equipos', ['PC, tablet o celular, desde el navegador', 'Ticketeras térmicas de 80 mm', 'Lectores de código de barras', 'Funciona sin internet, en la red del local']],
 ];
 
 const plans: Plan[] = [
@@ -53,17 +53,17 @@ const tour: { n: number; kicker: string; title: string; text: string; bar: strin
     {
         n: 2, kicker: 'Vender', bar: 'Nova POS — Venta',
         title: 'Vende en segundos.',
-        text: 'Elige la categoría, agrega los productos al carrito y cobra con el método de pago del cliente. Nova POS calcula el IGV y el vuelto, y emite la boleta o la factura en el mismo paso.',
+        text: 'Toca los productos de la carta para agregarlos a la orden, ajusta las cantidades con el teclado y cobra en efectivo, tarjeta, transferencia, Yape o Plin. Nova POS calcula el IGV y el vuelto, y emite la boleta o la factura en el mismo paso.',
     },
     {
         n: 3, kicker: 'Caja', bar: 'Nova POS — Caja',
         title: 'Caja ordenada en cada turno.',
-        text: 'Abre y cierra la caja, registra los movimientos del día y haz el arqueo al final del turno. Cada opción tiene su atajo de teclado para ir más rápido.',
+        text: 'Ve el efectivo que debe haber en caja y lo cobrado con cada método de pago, registra ingresos y retiros, y cierra el turno. Cada acción tiene su atajo de teclado para ir más rápido.',
     },
     {
-        n: 1, kicker: 'Controlar', bar: 'Nova POS — Panel principal',
+        n: 1, kicker: 'Controlar', bar: 'Nova POS — Inicio',
         title: 'Tus números, de un vistazo.',
-        text: 'El panel principal muestra las ventas del día y del mes, el ticket promedio, los productos más vendidos y el estado del stock.',
+        text: 'La pantalla de inicio muestra las ventas del día comparadas con la semana anterior, los últimos 7 días, el ticket promedio y cómo pagan tus clientes.',
     },
 ];
 
@@ -76,7 +76,7 @@ const page: PageMeta = {
         '@type': 'SoftwareApplication',
         name: 'Nova POS',
         applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Windows',
+        operatingSystem: 'Web, Windows',
         description: 'Sistema de punto de venta con facturación electrónica SUNAT, inventario, control de caja y reportes.',
         url: absUrl('/nova-pos'),
         image: absUrl('/assets/img/work/nova-pos/1-1600.webp'),
@@ -109,7 +109,7 @@ const page: PageMeta = {
 <PageHero
     crumbs={[['Nova POS', null]]}
     size="sm"
-    lead="Vende rápido, controla tu inventario y emite comprobantes electrónicos SUNAT desde una sola aplicación. Funciona incluso sin internet."
+    lead="Vende rápido, controla tu inventario y emite comprobantes electrónicos SUNAT desde la PC, la tablet o el celular. Funciona en la red de tu negocio, incluso sin internet."
 >
     <Fragment slot="title">El punto de venta hecho para <em>negocios peruanos.</em></Fragment>
     <a class="btn btn--primary" href="#planes"><span>Ver planes</span><BtnArrow /></a>
@@ -119,7 +119,7 @@ const page: PageMeta = {
 <section class="section" style="padding-top: clamp(40px, 5vw, 72px)">
     <div class="container">
         <div class="frame frame--shadow" data-reveal>
-            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Nova POS — Panel principal</span></div>
+            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Nova POS — Inicio</span></div>
             <WorkImg slug="nova-pos" n={1} sizes="(min-width: 1400px) 1320px, 94vw" eager />
         </div>
     </div>
