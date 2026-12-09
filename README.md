@@ -106,6 +106,10 @@ es largo, usa `seoTitle` (servicios y blog) para que Google no lo corte (~60 car
 en `/og/...png` con su título y, en el portafolio, una captura del proyecto (`src/lib/og.ts`).
 La portada usa la imagen fija `public/assets/img/brand/og-default.jpg`.
 
+**Video de demostración de Nova POS:** `public/assets/video/nova-pos-demo.{webm,mp4}` y su póster
+`public/assets/img/work/nova-pos/demo-poster.webp`. Es una grabación de NovaPos Web con sus datos de prueba
+(Playwright + ffmpeg). Si cambias el video, actualiza la duración en `nova-pos.astro` (texto y Schema VideoObject).
+
 **Regenerar la imagen para redes de la portada o los logos:** abre `tools/brand-assets.html?v=og`
 (o `mark`, `touch`, `logo`, `logo-dark`) y haz una captura al tamaño indicado.
 

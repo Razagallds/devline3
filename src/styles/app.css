@@ -1061,3 +1061,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .article-related a:hover strong { color: var(--accent); }
 .article-related a:hover svg { transform: rotate(45deg); }
+
+/* ---------- Nova POS: video de demostración ---------- */
+.demo__media { margin: 0; }
+.demo__video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; background: #f3f4f7; }
+.demo__caption { margin-top: 14px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #6b7280); text-align: center; }

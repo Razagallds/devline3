@@ -93,6 +93,15 @@ const page: PageMeta = {
                 unitCode: 'MON',
             },
         })),
+    }, {
+        '@type': 'VideoObject',
+        name: 'Demo de Nova POS: una venta de principio a fin',
+        description: 'Grabación de Nova POS con datos de prueba: venta, cobro en efectivo con cálculo de IGV y vuelto, caja del turno y tablero de ventas.',
+        thumbnailUrl: absUrl('/assets/img/work/nova-pos/demo-poster.webp'),
+        contentUrl: absUrl('/assets/video/nova-pos-demo.mp4'),
+        uploadDate: '2026-12-09',
+        duration: 'PT21S',
+        publisher: { '@id': orgId },
     }],
 };
 ---
@@ -135,10 +144,32 @@ const page: PageMeta = {
     </div>
 </section>
 
+<section class="section demo" id="demo" aria-labelledby="demo-title">
+    <div class="container">
+        <header class="section-head" data-reveal>
+            <p class="section-head__index mono">02 <span>/</span> Demo</p>
+            <h2 class="section-head__title" id="demo-title">Mira una venta de principio a fin.</h2>
+            <p class="section-head__lead">Grabación real de Nova POS con datos de prueba: se agregan cinco platos, se cobra en efectivo y el sistema calcula el IGV y el vuelto. Después, la caja del turno y el tablero de ventas.</p>
+        </header>
+        <figure class="demo__media" data-reveal>
+            <div class="frame frame--shadow">
+                <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Nova POS — Demo</span></div>
+                <video class="demo__video" controls muted loop playsinline preload="none" width="1280" height="800"
+                       poster="/assets/img/work/nova-pos/demo-poster.webp" data-demo-video
+                       aria-label="Demostración de Nova POS: venta, cobro con vuelto, caja y tablero de ventas">
+                    <source src="/assets/video/nova-pos-demo.webm" type="video/webm" />
+                    <source src="/assets/video/nova-pos-demo.mp4" type="video/mp4" />
+                </video>
+            </div>
+            <figcaption class="demo__caption mono">21 s · sin sonido · datos de prueba</figcaption>
+        </figure>
+    </div>
+</section>
+
 <section class="tour" id="recorrido" aria-labelledby="tour-title" data-tour>
     <div class="container">
         <header class="section-head" data-reveal>
-            <p class="section-head__index mono">02 <span>/</span> Recorrido</p>
+            <p class="section-head__index mono">03 <span>/</span> Recorrido</p>
             <h2 class="section-head__title" id="tour-title">Así se ve un día con Nova POS.</h2>
             <p class="section-head__lead">De la primera venta al cierre de caja, todo en la misma aplicación.</p>
         </header>
@@ -173,7 +204,7 @@ const page: PageMeta = {
 <section class="section section--tint" id="planes">
     <div class="container">
         <header class="section-head" data-reveal>
-            <p class="section-head__index mono">03 <span>/</span> Planes</p>
+            <p class="section-head__index mono">04 <span>/</span> Planes</p>
             <h2 class="section-head__title">Precios claros, sin letra pequeña.</h2>
             <p class="section-head__lead">Pago mensual en soles. Todos los planes incluyen la configuración de tu ticketera.</p>
         </header>
@@ -207,4 +238,5 @@ const page: PageMeta = {
 
 <script>
     import '../scripts/tour';
+    import '../scripts/demo-video';
 </script>
