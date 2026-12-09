@@ -28,7 +28,7 @@ const related = s.projects.filter((p) => getProject(p));
 const path = `/servicios/${slug}`;
 
 const page: PageMeta = {
-    title: s.title,
+    title: s.seoTitle ?? s.title,
     description: s.meta,
     path,
     breadcrumbs: [['Servicios', '/servicios'], [s.name, path]],

@@ -1,0 +1,69 @@
+---
+/**
+ * /blog: lista de artículos. Si todavía no hay ninguno publicado (solo borradores),
+ * la página no se genera y el enlace "Blog" no aparece en el pie.
+ */
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import PageHero from '../../components/PageHero.astro';
+import { formatDate, getPosts, isoDate, readingTime } from '../../lib/blog';
+import type { PageMeta } from '../../lib/seo';
+import { absUrl } from '../../lib/urls';
+
+export const getStaticPaths = (async () => {
+    const posts = await getPosts();
+    return posts.length ? [{ params: { listing: undefined } }] : [];
+}) satisfies GetStaticPaths;
+
+const posts = await getPosts();
+
+const page: PageMeta = {
+    title: 'Blog: guías de software para empresas',
+    description: 'Guías prácticas de DevLine sobre páginas web, sistemas a medida, aplicaciones móviles y facturación electrónica para empresas en Perú.',
+    path: '/blog',
+    breadcrumbs: [['Blog', '/blog']],
+    schema: [{
+        '@type': 'Blog',
+        name: 'Blog de DevLine',
+        url: absUrl('/blog'),
+        blogPost: posts.map((p) => ({
+            '@type': 'BlogPosting',
+            headline: p.data.title,
+            url: absUrl(`/blog/${p.id}`),
+            datePublished: isoDate(p.data.pubDate),
+        })),
+    }],
+};
+---
+<Base page={page}>
+<PageHero
+    crumbs={[['Blog', null]]}
+    lead="Guías prácticas para tomar mejores decisiones de software en tu empresa, escritas por el equipo que lo construye."
+>
+    <Fragment slot="title">Ideas claras sobre <em>software.</em></Fragment>
+</PageHero>
+
+<section class="section" style="padding-top: clamp(40px, 5vw, 64px)">
+    <div class="container">
+        <ol class="post-list">
+            {posts.map((p) => (
+                <li class="post-row" data-reveal>
+                    <a class="post-row__link" href={`/blog/${p.id}`}>
+                        <p class="post-row__meta mono">
+                            <time datetime={isoDate(p.data.pubDate)}>{formatDate(p.data.pubDate)}</time>
+                            <span aria-hidden="true">/</span> {readingTime(p)} min de lectura
+                            {p.data.draft && <span class="post-row__draft">Borrador</span>}
+                        </p>
+                        <h2 class="post-row__title">{p.data.title}</h2>
+                        <p class="post-row__text">{p.data.description}</p>
+                        {p.data.tags.length > 0 && <p class="post-row__tags mono">{p.data.tags.join(' · ')}</p>}
+                    </a>
+                </li>
+            ))}
+        </ol>
+    </div>
+</section>
+
+<Cta />
+</Base>

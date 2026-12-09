@@ -26,6 +26,19 @@ export interface PageMeta {
     schema?: JsonLd[];
     noindex?: boolean;
     bodyClass?: string;
+    /** Artículos: fechas de publicación y actualización (og:article). */
+    published?: Date;
+    modified?: Date;
+}
+
+/**
+ * Imagen para redes de una página: la indicada, la generada en /og/{ruta}.png
+ * (ver src/pages/og/[...path].png.ts) o la imagen por defecto en la portada y la 404.
+ */
+export function ogImageFor(page: PageMeta): string {
+    if (page.image) return page.image;
+    if (page.path === '/' || page.noindex) return site.ogImage;
+    return `/og${page.path}.png`;
 }
 
 export const orgId = `${site.url}/#organization`;

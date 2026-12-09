@@ -43,3 +43,14 @@ de software. El SEO es la base desde el inicio.
 - Se descartan a propósito el cursor personalizado, el scroll suavizado y los botones magnéticos,
   para no volver a la estética genérica del sitio anterior.
 - Todo respeta "reducir movimiento" y tiene una versión estática (móvil, sin JS).
+
+## SEO: títulos, imágenes para redes y blog (2026-12-09)
+- **Títulos cortos:** los `<title>` que superaban ~60 caracteres se acortaron (portafolio, Nova POS, contacto,
+  servicios con `seoTitle`), para que Google los muestre completos.
+- **Imagen para redes por página:** generada al construir con satori + sharp (sin servicios externos),
+  con el título de la página y, en proyectos, una captura real. Antes todas compartían la misma.
+- **Blog:** colecciones de contenido de Astro con esquema validado (Zod). Cada artículo tiene Schema
+  BlogPosting, fechas de publicación y actualización, RSS y entrada en el sitemap.
+  Mientras no haya artículos publicados no existe `/blog` ni su enlace, para no publicar una sección vacía.
+- **Primer artículo** (`web-sistema-o-app.md`) en borrador: usa solo información que ya está en el sitio;
+  debe revisarlo el equipo antes de publicarlo. Los siguientes temas deberían salir de preguntas reales de clientes.

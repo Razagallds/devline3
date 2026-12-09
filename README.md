@@ -38,9 +38,11 @@ src/
   data/team.ts          Equipo (página Nosotros)
   data/faq.ts           Preguntas frecuentes (portada + Schema FAQPage)
   lib/seo.ts            <title>, descripción, Open Graph y JSON-LD
+  lib/og.ts             Imagen para redes (1200x630) de cada página, generada al construir
+  content/blog/         Artículos del blog en Markdown -> /blog/{nombre-del-archivo}
   layouts/Base.astro    Cabecera, pie y <head> comunes
   components/           Hero de páginas, CTA, tarjetas de proyecto, imágenes, iconos
-  pages/                Una página por ruta (+ sitemap.xml generado al construir)
+  pages/                Una página por ruta (+ sitemap.xml, rss.xml y og/*.png generados al construir)
   styles/app.css        Sistema de diseño (variables al inicio)
   scripts/main.ts       Animaciones, menú móvil, parallax y envío del formulario
   scripts/process.ts    Portada: "Cómo trabajamos" fijado con el scroll (GSAP ScrollTrigger)
@@ -85,7 +87,26 @@ Los campos `challenge` y `results` son opcionales: úsalos solo con datos reales
 GSAP solo se carga en la portada y en Nova POS. Todas las animaciones se desactivan si el sistema
 tiene activado "reducir movimiento", y en móvil se usa la versión estática.
 
-**Regenerar la imagen para redes o los logos:** abre `tools/brand-assets.html?v=og`
+**Escribir un artículo del blog**
+1. Crea `src/content/blog/mi-articulo.md` (el nombre del archivo es la URL: `/blog/mi-articulo`).
+   Usa `web-sistema-o-app.md` como plantilla. Campos del encabezado:
+   - `title` (obligatorio) y `seoTitle` (opcional, máx. 50 caracteres, para Google si el título es largo).
+   - `description` (70–160 caracteres), `pubDate` y, si lo actualizas, `updatedDate`.
+   - `author` (opcional: `leandro`, `mishal` o `david`), `tags` y `services` (slugs de servicios relacionados).
+   - `draft: true` mientras lo escribes: se ve en `npm run dev`, pero no se publica.
+2. Cambia a `draft: false` para publicarlo. El enlace "Blog" del pie, `/blog`, el RSS,
+   el sitemap y la imagen para redes aparecen solos con el primer artículo publicado.
+
+`npm run check` avisa si falta un campo o si la descripción es demasiado corta o larga.
+
+**Títulos en Google:** cada página arma su `<title>` como "Título | DevLine". Si el título visible
+es largo, usa `seoTitle` (servicios y blog) para que Google no lo corte (~60 caracteres en total).
+
+**Imágenes para redes (WhatsApp, LinkedIn, Facebook):** cada página tiene la suya, generada al construir
+en `/og/...png` con su título y, en el portafolio, una captura del proyecto (`src/lib/og.ts`).
+La portada usa la imagen fija `public/assets/img/brand/og-default.jpg`.
+
+**Regenerar la imagen para redes de la portada o los logos:** abre `tools/brand-assets.html?v=og`
 (o `mark`, `touch`, `logo`, `logo-dark`) y haz una captura al tamaño indicado.
 
 ## Antes de publicar
