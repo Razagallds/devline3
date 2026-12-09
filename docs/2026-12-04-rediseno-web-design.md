@@ -34,3 +34,12 @@ de software. El SEO es la base desde el inicio.
   (Vercel no tiene `mail()`). El límite por IP y el respaldo de mensajes usan Upstash Redis si está configurado.
 - **Servidor:** `vercel.json` reemplaza al `.htaccess` (redirecciones 301, cabeceras de seguridad y caché).
   HTTPS y la redirección de `www` los gestiona Vercel desde la configuración de dominios.
+
+## Animaciones con GSAP (2026-12-09)
+- Se reintroduce GSAP (ScrollTrigger) **solo donde cuenta algo** y solo en las páginas que lo usan:
+  la sección "Cómo trabajamos" de la portada (se fija y avanza paso a paso) y el recorrido de Nova POS
+  (venta → caja → panel, con capturas reales).
+- Transiciones entre páginas con View Transitions nativas del navegador, sin JavaScript.
+- Se descartan a propósito el cursor personalizado, el scroll suavizado y los botones magnéticos,
+  para no volver a la estética genérica del sitio anterior.
+- Todo respeta "reducir movimiento" y tiene una versión estática (móvil, sin JS).

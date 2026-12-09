@@ -194,21 +194,28 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
 <!-- ============================== PROCESO ============================== -->
 <section class="section" id="proceso" aria-labelledby="proceso-title">
     <div class="container">
+        <!-- En escritorio, process.ts fija este bloque y avanza los pasos con el scroll -->
+        <div class="process" data-process>
         <header class="section-head" data-reveal>
             <p class="section-head__index mono">03 <span>/</span> Cómo trabajamos</p>
             <h2 class="section-head__title" id="proceso-title">Un proceso claro, sin sorpresas.</h2>
             <p class="section-head__lead">Sabes en todo momento qué estamos haciendo, cuánto falta y cuánto cuesta. Hablas directamente con quienes construyen tu proyecto.</p>
         </header>
 
-        <ol class="steps">
+        <div class="process__track">
+            <span class="process__fill" aria-hidden="true"></span>
+            <ol class="steps">
             {steps.map(([name, text], i) => (
                 <li class="step" data-reveal style={`--i: ${i}`}>
+                    <span class="step__dot" aria-hidden="true"></span>
                     <span class="step__num mono">{pad2(i + 1)}</span>
                     <h3 class="step__name">{name}</h3>
                     <p class="step__text">{text}</p>
                 </li>
             ))}
-        </ol>
+            </ol>
+        </div>
+        </div>
 
         <div class="stack" data-reveal>
             <p class="stack__label mono">Tecnologías</p>
@@ -240,3 +247,7 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
 
 <Cta />
 </Base>
+
+<script>
+    import '../scripts/process';
+</script>

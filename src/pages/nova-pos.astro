@@ -48,6 +48,25 @@ const plans: Plan[] = [
     },
 ];
 
+// Recorrido por el producto: cada paso usa una captura real (public/assets/img/work/nova-pos)
+const tour: { n: number; kicker: string; title: string; text: string; bar: string }[] = [
+    {
+        n: 2, kicker: 'Vender', bar: 'Nova POS — Venta',
+        title: 'Vende en segundos.',
+        text: 'Elige la categoría, agrega los productos al carrito y cobra con el método de pago del cliente. Nova POS calcula el IGV y el vuelto, y emite la boleta o la factura en el mismo paso.',
+    },
+    {
+        n: 3, kicker: 'Caja', bar: 'Nova POS — Caja',
+        title: 'Caja ordenada en cada turno.',
+        text: 'Abre y cierra la caja, registra los movimientos del día y haz el arqueo al final del turno. Cada opción tiene su atajo de teclado para ir más rápido.',
+    },
+    {
+        n: 1, kicker: 'Controlar', bar: 'Nova POS — Panel principal',
+        title: 'Tus números, de un vistazo.',
+        text: 'El panel principal muestra las ventas del día y del mes, el ticket promedio, los productos más vendidos y el estado del stock.',
+    },
+];
+
 const page: PageMeta = {
     title: 'Nova POS: sistema de punto de venta con facturación SUNAT',
     description: 'Nova POS es el sistema de punto de venta para negocios peruanos: facturación electrónica SUNAT, inventario, control de caja y reportes. Desde S/ 45 al mes.',
@@ -117,10 +136,45 @@ const page: PageMeta = {
     </div>
 </section>
 
+<section class="tour" id="recorrido" aria-labelledby="tour-title" data-tour>
+    <div class="container">
+        <header class="section-head" data-reveal>
+            <p class="section-head__index mono">02 <span>/</span> Recorrido</p>
+            <h2 class="section-head__title" id="tour-title">Así se ve un día con Nova POS.</h2>
+            <p class="section-head__lead">De la primera venta al cierre de caja, todo en la misma aplicación.</p>
+        </header>
+        <div class="tour__grid">
+            <ol class="tour__steps">
+                {tour.map((t, i) => (
+                    <li class="tour__step" data-tour-step>
+                        <p class="tour__kicker mono">{pad2(i + 1)} <span>/</span> {t.kicker}</p>
+                        <h3 class="tour__title">{t.title}</h3>
+                        <p class="tour__text">{t.text}</p>
+                        <div class="tour__step-media frame frame--dark">
+                            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>{t.bar}</span></div>
+                            <WorkImg slug="nova-pos" n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" />
+                        </div>
+                    </li>
+                ))}
+            </ol>
+            <!-- Escritorio con JS: pantalla fija que cambia de captura con cada paso (tour.ts) -->
+            <div class="tour__stage" aria-hidden="true">
+                <div class="frame frame--dark tour__frame">
+                    <div class="frame__bar"><i></i><i></i><i></i><span data-tour-bar>{tour[0]!.bar}</span></div>
+                    <div class="tour__screens">
+                        {tour.map((t) => <WorkImg slug="nova-pos" n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" class="tour__screen" />)}
+                    </div>
+                </div>
+                <div class="tour__progress mono"><span data-tour-count>01</span> / {pad2(tour.length)}</div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <section class="section section--tint" id="planes">
     <div class="container">
         <header class="section-head" data-reveal>
-            <p class="section-head__index mono">02 <span>/</span> Planes</p>
+            <p class="section-head__index mono">03 <span>/</span> Planes</p>
             <h2 class="section-head__title">Precios claros, sin letra pequeña.</h2>
             <p class="section-head__lead">Pago mensual en soles. Todos los planes incluyen la configuración de tu ticketera.</p>
         </header>
@@ -151,3 +205,7 @@ const page: PageMeta = {
     <Fragment slot="title">¿Quieres verlo <em>funcionando</em>?</Fragment>
 </Cta>
 </Base>
+
+<script>
+    import '../scripts/tour';
+</script>

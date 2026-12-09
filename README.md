@@ -43,6 +43,8 @@ src/
   pages/                Una página por ruta (+ sitemap.xml generado al construir)
   styles/app.css        Sistema de diseño (variables al inicio)
   scripts/main.ts       Animaciones, menú móvil, parallax y envío del formulario
+  scripts/process.ts    Portada: "Cómo trabajamos" fijado con el scroll (GSAP ScrollTrigger)
+  scripts/tour.ts       Nova POS: recorrido por las capturas al hacer scroll (GSAP ScrollTrigger)
 public/                 Archivos que se sirven tal cual: imágenes WebP, fuentes, favicon, robots.txt
 tools/                  Script de imágenes y fuentes originales (no se publican)
 ```
@@ -78,6 +80,10 @@ La página, su Schema y su entrada en el sitemap se generan solas.
 Los campos `challenge` y `results` son opcionales: úsalos solo con datos reales del cliente.
 
 **Agregar o editar un servicio:** `src/data/services.ts`.
+
+**Animaciones:** las transiciones entre páginas son CSS nativo (`@view-transition` en `app.css`).
+GSAP solo se carga en la portada y en Nova POS. Todas las animaciones se desactivan si el sistema
+tiene activado "reducir movimiento", y en móvil se usa la versión estática.
 
 **Regenerar la imagen para redes o los logos:** abre `tools/brand-assets.html?v=og`
 (o `mark`, `touch`, `logo`, `logo-dark`) y haz una captura al tamaño indicado.

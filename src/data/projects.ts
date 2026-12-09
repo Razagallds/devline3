@@ -45,8 +45,8 @@ export const projects = {
         widths: [1600, 900],
         images: [
             [1, 'Panel principal de Nova POS con ventas del día, ticket promedio y productos más vendidos'],
-            [2, 'Módulo de ventas de Nova POS'],
-            [3, 'Pantalla de gestión de Nova POS'],
+            [2, 'Pantalla de venta de Nova POS con catálogo por categorías, carrito, tipo de comprobante y método de pago'],
+            [3, 'Opciones de caja de Nova POS: apertura, cierre, movimientos y caja general'],
         ],
         summary: 'Sistema de punto de venta para negocios peruanos, con facturación electrónica SUNAT, inventario y control de caja.',
         body: [

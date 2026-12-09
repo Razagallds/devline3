@@ -919,3 +919,83 @@ button, input, select, textarea { font: inherit; color: inherit; }
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* =====================================================================
+   Transiciones entre páginas (View Transitions nativas, sin JavaScript).
+   Navegadores sin soporte simplemente cambian de página como siempre.
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+}
+.site-header { view-transition-name: site-header; }
+.wa-float { view-transition-name: wa-float; }
+::view-transition-old(root) { animation: vt-out .22s var(--ease) both; }
+::view-transition-new(root) { animation: vt-in .55s var(--ease) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(18px); } }
+
+/* =====================================================================
+   Portada · "Cómo trabajamos" (process.ts con GSAP ScrollTrigger)
+   Sin la clase .is-enhanced se ve exactamente como antes.
+   ===================================================================== */
+.process__track { position: relative; }
+.process__fill {
+    display: none; position: absolute; left: 0; right: 0; top: -1px; height: 2px; z-index: 1;
+    background: var(--accent); transform-origin: left center; transform: scaleX(0);
+}
+.step { position: relative; }
+.step__dot {
+    display: none; position: absolute; top: -6px; left: -5px; z-index: 2;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 4px var(--paper);
+}
+.step:first-child .step__dot { left: 0; }
+.process.is-enhanced .process__fill,
+.process.is-enhanced .step__dot { display: block; }
+
+/* =====================================================================
+   Nova POS · Recorrido (tour.ts con GSAP ScrollTrigger)
+   Base (móvil, sin JS o con movimiento reducido): cada paso con su captura.
+   ===================================================================== */
+.tour {
+    position: relative; padding-block: var(--section);
+    background: var(--night); color: var(--paper);
+}
+.tour .section-head__index { color: rgba(243, 243, 240, .55); }
+.tour .section-head__index span { color: rgba(243, 243, 240, .3); }
+.tour .section-head__lead { color: rgba(243, 243, 240, .66); }
+.tour__steps { display: grid; gap: clamp(56px, 8vw, 88px); }
+.tour__kicker { color: rgba(243, 243, 240, .55); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.tour__kicker span { color: rgba(243, 243, 240, .3); margin: 0 6px; }
+.tour__title {
+    margin: 18px 0 14px; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.05;
+    font-weight: 800; letter-spacing: -0.04em;
+}
+.tour__text { max-width: 44ch; color: rgba(243, 243, 240, .7); }
+.tour__step-media { margin-top: 32px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .7); }
+.tour__stage { display: none; }
+
+@media (min-width: 1000px) {
+    .tour.is-enhanced .tour__grid {
+        display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 72px;
+    }
+    .tour.is-enhanced .tour__steps { gap: 0; }
+    .tour.is-enhanced .tour__step {
+        min-height: 72vh; display: flex; flex-direction: column; justify-content: center;
+        opacity: .3; transition: opacity .5s var(--ease);
+    }
+    .tour.is-enhanced .tour__step.is-active { opacity: 1; }
+    .tour.is-enhanced .tour__step-media { display: none; }
+    .tour.is-enhanced .tour__stage {
+        display: block; position: sticky; align-self: start;
+        top: calc(var(--header-h) + 12vh);
+    }
+    .tour__frame { box-shadow: 0 50px 100px -40px rgba(0, 0, 0, .8); }
+    .tour__screens { position: relative; aspect-ratio: 900 / 484; }
+    .tour__screens .tour__screen {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: cover; object-position: left top;
+    }
+    .tour__progress { margin-top: 18px; text-align: right; font-size: 12px; letter-spacing: .14em; color: rgba(243, 243, 240, .45); }
+    .tour__progress span { color: var(--paper); }
+}
