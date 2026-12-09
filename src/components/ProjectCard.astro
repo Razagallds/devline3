@@ -1,0 +1,43 @@
+---
+/** Tarjeta de proyecto del portafolio. */
+import { coverOf, getProject, projectUrl } from '../data/projects';
+import WorkImg from './WorkImg.astro';
+import CornerArrow from './CornerArrow.astro';
+
+interface Props {
+    slug: string;
+    /** Atributo sizes de la imagen de portada. */
+    sizes: string;
+    variant?: 'lg' | 'sm';
+    heading?: 'h2' | 'h3';
+}
+
+const { slug, sizes, variant, heading: Heading = 'h3' } = Astro.props;
+const p = getProject(slug);
+if (!p) throw new Error(`Proyecto desconocido: ${slug}`);
+const isMobile = p.format === 'mobile';
+---
+<article class:list={['work-card', variant && `work-card--${variant}`, isMobile && 'work-card--mobile']} data-reveal>
+    <a class="work-card__link" href={projectUrl(slug)}>
+        <div class="work-card__media">
+            {isMobile ? (
+                <div class="phone-row">
+                    {p.images.slice(0, 3).map(([n]) => (
+                        <div class="phone"><WorkImg slug={slug} n={n} sizes="(min-width: 900px) 14vw, 30vw" /></div>
+                    ))}
+                </div>
+            ) : (
+                <div class="frame">
+                    <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                    <WorkImg slug={slug} n={coverOf(p)} sizes={sizes} />
+                </div>
+            )}
+        </div>
+        <div class="work-card__meta">
+            <Heading class="work-card__title">{p.name}</Heading>
+            <p class="work-card__tags mono">{p.category} <span aria-hidden="true">/</span> {p.sector}</p>
+            <CornerArrow class="work-card__arrow" />
+        </div>
+        <p class="work-card__summary">{p.summary}</p>
+    </a>
+</article>

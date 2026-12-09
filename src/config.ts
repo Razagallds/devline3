@@ -1,0 +1,37 @@
+/**
+ * Datos de la empresa. Todo lo que se muestra en la web y en los datos
+ * estructurados (Schema.org) sale de aquí: cámbialo en un solo lugar.
+ */
+export const site = {
+    /** URL pública definitiva (canonical, sitemap, Open Graph). Sin barra final. */
+    url: 'https://dev-line.net',
+    name: 'DevLine',
+    legalName: 'DevLine',
+    tagline: 'Desarrollo de software a medida',
+    description:
+        'Empresa peruana de desarrollo de software. Diseñamos y construimos sistemas a medida, aplicaciones web y móviles, y software de escritorio para empresas.',
+    locale: 'es_PE',
+    lang: 'es',
+
+    email: 'soporte@dev-line.net',
+    phone: '+51 912 868 588',
+    phoneE164: '+51912868588',
+    whatsapp: 'https://wa.me/51912868588',
+    country: 'PE',
+    countryName: 'Perú',
+    city: 'Lima',
+
+    social: {
+        facebook: 'https://www.facebook.com/devline26',
+    },
+
+    /** Correo que recibe los formularios (se puede cambiar con la variable CONTACT_TO). */
+    contactTo: 'soporte@dev-line.net',
+    /** Remitente (dominio verificado en Resend; variable CONTACT_FROM). */
+    mailFrom: 'DevLine Web <noreply@dev-line.net>',
+
+    /** Imagen por defecto para compartir en redes (1200x630). */
+    ogImage: '/assets/img/brand/og-default.jpg',
+} as const;
+
+export type Site = typeof site;

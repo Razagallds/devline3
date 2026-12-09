@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import PageHero from '../../components/PageHero.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { projectEntries, projectUrl } from '../../data/projects';
+import type { PageMeta } from '../../lib/seo';
+import { absUrl } from '../../lib/urls';
+
+const page: PageMeta = {
+    title: 'Portafolio de proyectos de software y desarrollo web',
+    description: 'Proyectos reales desarrollados por DevLine: plataformas web, tiendas online, aplicaciones móviles y software de punto de venta para empresas en Perú.',
+    path: '/portafolio',
+    breadcrumbs: [['Portafolio', '/portafolio']],
+    schema: [{
+        '@type': 'ItemList',
+        name: 'Portafolio de DevLine',
+        itemListElement: projectEntries.map(([slug, p], i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: absUrl(projectUrl(slug)),
+            name: p.name,
+        })),
+    }],
+};
+
+// Ritmo editorial: tarjetas grandes y medianas alternadas
+const variantOf = (i: number) => ([0, 3].includes(i % 4) ? 'lg' : 'sm') as 'lg' | 'sm';
+---
+<Base page={page}>
+<PageHero
+    crumbs={[['Portafolio', null]]}
+    lead="Plataformas, tiendas online, apps y software que nuestros clientes usan todos los días. Cada proyecto empezó con una conversación."
+>
+    <Fragment slot="title">Proyectos <em>reales</em>, en producción.</Fragment>
+</PageHero>
+
+<section class="section">
+    <div class="container">
+        <div class="work-grid">
+            {projectEntries.map(([slug], i) => (
+                <ProjectCard
+                    slug={slug}
+                    variant={variantOf(i)}
+                    heading="h2"
+                    sizes={variantOf(i) === 'lg' ? '(min-width: 1000px) 58vw, 100vw' : '(min-width: 1000px) 40vw, 100vw'}
+                />
+            ))}
+        </div>
+    </div>
+</section>
+
+<Cta>
+    <Fragment slot="title">¿Tu empresa será el <em>próximo</em> caso?</Fragment>
+</Cta>
+</Base>

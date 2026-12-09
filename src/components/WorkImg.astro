@@ -1,0 +1,37 @@
+---
+/** <img> responsive de una captura de proyecto (srcset con los dos anchos generados). */
+import { getProject } from '../data/projects';
+import { imageDims } from '../lib/images';
+
+interface Props {
+    slug: string;
+    /** Número de captura. */
+    n: number;
+    /** Atributo sizes. */
+    sizes: string;
+    class?: string;
+    /** true para la imagen principal (LCP): sin lazy y con prioridad alta. */
+    eager?: boolean;
+}
+
+const { slug, n, sizes, class: className, eager = false } = Astro.props;
+const project = getProject(slug);
+if (!project) throw new Error(`Proyecto desconocido: ${slug}`);
+
+const [big, small] = project.widths;
+const alt = project.images.find(([num]) => num === n)?.[1] ?? project.name;
+const src = (w: number) => `/assets/img/work/${slug}/${n}-${w}.webp`;
+const { width, height } = imageDims(src(big), { width: big, height: Math.round(big / 2) });
+---
+<img
+    src={src(small)}
+    srcset={`${src(small)} ${small}w, ${src(big)} ${big}w`}
+    sizes={sizes}
+    width={width}
+    height={height}
+    alt={alt}
+    class={className}
+    fetchpriority={eager ? 'high' : undefined}
+    loading={eager ? undefined : 'lazy'}
+    decoding="async"
+/>

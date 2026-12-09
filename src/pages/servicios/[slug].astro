@@ -1,0 +1,97 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import BtnArrow from '../../components/BtnArrow.astro';
+import CornerArrow from '../../components/CornerArrow.astro';
+import Cta from '../../components/Cta.astro';
+import PageHero from '../../components/PageHero.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getProject } from '../../data/projects';
+import { serviceEntries, type Service } from '../../data/services';
+import { orgId, type PageMeta } from '../../lib/seo';
+import { absUrl } from '../../lib/urls';
+
+export const getStaticPaths = (() =>
+    serviceEntries.map(([slug, service], i) => {
+        const [nextSlug, next] = serviceEntries[(i + 1) % serviceEntries.length]!;
+        return { params: { slug }, props: { service, next: { slug: nextSlug, name: next.name } } };
+    })) satisfies GetStaticPaths;
+
+interface Props {
+    service: Service;
+    next: { slug: string; name: string };
+}
+
+const { slug } = Astro.params;
+const { service: s, next } = Astro.props;
+const related = s.projects.filter((p) => getProject(p));
+const path = `/servicios/${slug}`;
+
+const page: PageMeta = {
+    title: s.title,
+    description: s.meta,
+    path,
+    breadcrumbs: [['Servicios', '/servicios'], [s.name, path]],
+    schema: [{
+        '@type': 'Service',
+        name: s.name,
+        serviceType: s.name,
+        description: s.meta,
+        url: absUrl(path),
+        provider: { '@id': orgId },
+        areaServed: { '@type': 'Country', name: 'Perú' },
+    }],
+};
+---
+<Base page={page}>
+<PageHero crumbs={[['Servicios', '/servicios'], [s.name, null]]} size="sm" lead={s.intro}>
+    <Fragment slot="title">{s.title}<em>.</em></Fragment>
+    <a class="btn btn--primary" href="/contacto"><span>Cotizar este servicio</span><BtnArrow /></a>
+</PageHero>
+
+<section class="section">
+    <div class="container split">
+        <div class="split__aside" data-reveal>
+            <p class="split__label mono">{s.kicker}</p>
+            <h2 class="split__title">Qué incluye.</h2>
+        </div>
+        <div>
+            <ul class="numbered" data-reveal>
+                {s.includes.map((item) => <li>{item}</li>)}
+            </ul>
+            <div class="stack" data-reveal>
+                <p class="stack__label mono">Tecnologías</p>
+                <ul class="stack__list">
+                    {s.stack.map((t) => <li>{t}</li>)}
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+{related.length > 0 && (
+    <section class="section section--tint">
+        <div class="container">
+            <header class="section-head" data-reveal>
+                <p class="section-head__index mono">Casos <span>/</span> {s.name}</p>
+                <h2 class="section-head__title">Proyectos relacionados.</h2>
+            </header>
+            <div class="work-grid">
+                {related.map((p) => <ProjectCard slug={p} sizes="(min-width: 1000px) 48vw, 100vw" />)}
+            </div>
+        </div>
+    </section>
+)}
+
+<div class="container">
+    <a class="next-project" href={`/servicios/${next.slug}`}>
+        <span class="next-project__label mono">Siguiente servicio</span>
+        <span class="next-project__name">
+            {next.name}
+            <CornerArrow />
+        </span>
+    </a>
+</div>
+
+<Cta />
+</Base>

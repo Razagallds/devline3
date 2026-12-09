@@ -1,6 +1,13 @@
-# Datos generados en ejecución (mensajes de contacto, límites, logs)
-storage/*
-!storage/.htaccess
+# Dependencias y builds
+node_modules/
+dist/
+.astro/
+.vercel/
+
+# Variables de entorno (claves de Resend / Upstash)
+.env
+.env.*
+!.env.example
 
 *.log
 .DS_Store
