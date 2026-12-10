@@ -1,0 +1,21 @@
+---
+/**
+ * Captura de Nova POS en modo claro y oscuro. Se ve una u otra según
+ * <html data-shots="light|dark"> (selector ShotTheme y scripts/shot-theme.ts).
+ * La versión oculta no se descarga: está en display:none y con carga diferida.
+ */
+import WorkImg from './WorkImg.astro';
+
+interface Props {
+    n: number;
+    sizes: string;
+    class?: string;
+    eager?: boolean;
+}
+
+const { n, sizes, class: className, eager = false } = Astro.props;
+---
+<span class:list={['shot', className]}>
+    <WorkImg slug="nova-pos" n={n} sizes={sizes} eager={eager} class="shot__img shot__img--light" />
+    <WorkImg slug="nova-pos" n={n} sizes={sizes} variant="dark" class="shot__img shot__img--dark" />
+</span>

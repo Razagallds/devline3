@@ -2,8 +2,9 @@
 import Base from '../layouts/Base.astro';
 import BtnArrow from '../components/BtnArrow.astro';
 import Cta from '../components/Cta.astro';
+import NovaShot from '../components/NovaShot.astro';
 import PageHero from '../components/PageHero.astro';
-import WorkImg from '../components/WorkImg.astro';
+import ShotTheme from '../components/ShotTheme.astro';
 import { orgId, type PageMeta } from '../lib/seo';
 import { absUrl, pad2, waLink } from '../lib/urls';
 
@@ -106,6 +107,15 @@ const page: PageMeta = {
 };
 ---
 <Base page={page}>
+<script is:inline>
+    // Modo de las capturas antes de pintar: elección guardada o preferencia del sistema.
+    (function () {
+        var m;
+        try { m = localStorage.getItem('devline-shots'); } catch (e) {}
+        if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.shots = m;
+    })();
+</script>
 <PageHero
     crumbs={[['Nova POS', null]]}
     size="sm"
@@ -118,9 +128,10 @@ const page: PageMeta = {
 
 <section class="section" style="padding-top: clamp(40px, 5vw, 72px)">
     <div class="container">
+        <ShotTheme class="shot-theme--hero" />
         <div class="frame frame--shadow" data-reveal>
             <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Nova POS — Inicio</span></div>
-            <WorkImg slug="nova-pos" n={1} sizes="(min-width: 1400px) 1320px, 94vw" eager />
+            <NovaShot n={1} sizes="(min-width: 1400px) 1320px, 94vw" eager />
         </div>
     </div>
 </section>
@@ -173,6 +184,7 @@ const page: PageMeta = {
             <h2 class="section-head__title" id="tour-title">Así se ve un día con Nova POS.</h2>
             <p class="section-head__lead">De la primera venta al cierre de caja, todo en la misma aplicación.</p>
         </header>
+        <ShotTheme dark class="shot-theme--tour" />
         <div class="tour__grid">
             <ol class="tour__steps">
                 {tour.map((t, i) => (
@@ -182,7 +194,7 @@ const page: PageMeta = {
                         <p class="tour__text">{t.text}</p>
                         <div class="tour__step-media frame frame--dark">
                             <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>{t.bar}</span></div>
-                            <WorkImg slug="nova-pos" n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" />
+                            <NovaShot n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" />
                         </div>
                     </li>
                 ))}
@@ -192,7 +204,7 @@ const page: PageMeta = {
                 <div class="frame frame--dark tour__frame">
                     <div class="frame__bar"><i></i><i></i><i></i><span data-tour-bar>{tour[0]!.bar}</span></div>
                     <div class="tour__screens">
-                        {tour.map((t) => <WorkImg slug="nova-pos" n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" class="tour__screen" />)}
+                        {tour.map((t) => <NovaShot n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" class="tour__screen" />)}
                     </div>
                 </div>
                 <div class="tour__progress mono"><span data-tour-count>01</span> / {pad2(tour.length)}</div>
@@ -239,4 +251,5 @@ const page: PageMeta = {
 <script>
     import '../scripts/tour';
     import '../scripts/demo-video';
+    import '../scripts/shot-theme';
 </script>

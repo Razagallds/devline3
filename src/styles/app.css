@@ -991,11 +991,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
         top: calc(var(--header-h) + 12vh);
     }
     .tour__frame { box-shadow: 0 50px 100px -40px rgba(0, 0, 0, .8); }
-    .tour__screens { position: relative; aspect-ratio: 900 / 484; }
-    .tour__screens .tour__screen {
-        position: absolute; inset: 0; width: 100%; height: 100%;
-        object-fit: cover; object-position: left top;
-    }
+    .tour__screens { position: relative; aspect-ratio: 16 / 10; }
+    .tour__screens .tour__screen { position: absolute; inset: 0; }
+    .tour__screens .tour__screen img { width: 100%; height: 100%; object-fit: cover; object-position: left top; }
     .tour__progress { margin-top: 18px; text-align: right; font-size: 12px; letter-spacing: .14em; color: rgba(243, 243, 240, .45); }
     .tour__progress span { color: var(--paper); }
 }
@@ -1066,3 +1064,29 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .demo__media { margin: 0; }
 .demo__video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; background: #f3f4f7; }
 .demo__caption { margin-top: 14px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #6b7280); text-align: center; }
+
+/* ---------- Nova POS: capturas en modo claro y oscuro ---------- */
+.shot { display: block; }
+.shot__img { display: block; width: 100%; height: auto; }
+.shot__img--dark { display: none; }
+:root[data-shots="dark"] .shot__img--light { display: none; }
+:root[data-shots="dark"] .shot__img--dark { display: block; }
+
+.shot-theme { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); }
+.shot-theme__label { padding: 0 10px 0 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.shot-theme__btn {
+    appearance: none; border: 0; border-radius: 999px; padding: 8px 16px; min-height: 36px;
+    font: 500 14px/1 var(--font); color: var(--ink-2); background: transparent; cursor: pointer;
+    transition: background-color .2s var(--ease), color .2s var(--ease);
+}
+.shot-theme__btn:hover { color: var(--ink); }
+.shot-theme__btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.shot-theme__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shot-theme--hero { display: flex; width: max-content; margin: 0 0 16px auto; }
+
+.shot-theme--dark { border-color: var(--night-line); background: var(--night-2); }
+.shot-theme--dark .shot-theme__label { color: rgba(243, 243, 240, .5); }
+.shot-theme--dark .shot-theme__btn { color: rgba(243, 243, 240, .7); }
+.shot-theme--dark .shot-theme__btn:hover { color: var(--paper); }
+.shot-theme--dark .shot-theme__btn[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.shot-theme--tour { margin: -8px 0 clamp(32px, 4vw, 56px); }

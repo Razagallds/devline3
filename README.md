@@ -106,6 +106,11 @@ es largo, usa `seoTitle` (servicios y blog) para que Google no lo corte (~60 car
 en `/og/...png` con su título y, en el portafolio, una captura del proyecto (`src/lib/og.ts`).
 La portada usa la imagen fija `public/assets/img/brand/og-default.jpg`.
 
+**Capturas de Nova POS en modo claro y oscuro:** cada captura existe en dos versiones,
+`{n}-{ancho}.webp` (tema claro de NovaPos) y `{n}-dark-{ancho}.webp` (tema "NovaPos", azul noche con cian,
+el que va con el logo). `NovaShot.astro` pone las dos y `ShotTheme.astro` es el selector "Claro / Oscuro"
+de la página de Nova POS; la portada usa la oscura porque su banda es oscura.
+
 **Video de demostración de Nova POS:** `public/assets/video/nova-pos-demo.{webm,mp4}` y su póster
 `public/assets/img/work/nova-pos/demo-poster.webp`. Es una grabación de NovaPos Web con sus datos de prueba
 (Playwright + ffmpeg). Si cambias el video, actualiza la duración en `nova-pos.astro` (texto y Schema VideoObject).

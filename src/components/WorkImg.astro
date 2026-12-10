@@ -12,15 +12,18 @@ interface Props {
     class?: string;
     /** true para la imagen principal (LCP): sin lazy y con prioridad alta. */
     eager?: boolean;
+    /** Versión en modo oscuro de la captura ({n}-dark-{ancho}.webp). */
+    variant?: 'dark';
 }
 
-const { slug, n, sizes, class: className, eager = false } = Astro.props;
+const { slug, n, sizes, class: className, eager = false, variant } = Astro.props;
 const project = getProject(slug);
 if (!project) throw new Error(`Proyecto desconocido: ${slug}`);
 
 const [big, small] = project.widths;
-const alt = project.images.find(([num]) => num === n)?.[1] ?? project.name;
-const src = (w: number) => `/assets/img/work/${slug}/${n}-${w}.webp`;
+const baseAlt = project.images.find(([num]) => num === n)?.[1] ?? project.name;
+const alt = variant === 'dark' ? `${baseAlt} (modo oscuro)` : baseAlt;
+const src = (w: number) => `/assets/img/work/${slug}/${n}${variant ? `-${variant}` : ''}-${w}.webp`;
 const { width, height } = imageDims(src(big), { width: big, height: Math.round(big / 2) });
 ---
 <img

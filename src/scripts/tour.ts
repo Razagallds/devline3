@@ -17,14 +17,16 @@ if (tour) {
 
     mm.add('(min-width: 1000px) and (prefers-reduced-motion: no-preference)', () => {
         const steps = gsap.utils.toArray<HTMLElement>('[data-tour-step]', tour);
-        const screens = gsap.utils.toArray<HTMLImageElement>('.tour__screen', tour);
+        const screens = gsap.utils.toArray<HTMLElement>('.tour__screen', tour);
         const bar = tour.querySelector<HTMLElement>('[data-tour-bar]');
         const count = tour.querySelector<HTMLElement>('[data-tour-count]');
         const labels = steps.map((s) => s.querySelector('.frame__bar span')?.textContent ?? '');
 
         tour.classList.add('is-enhanced');
-        // Las capturas fijas se cargan ya (estaban ocultas y diferidas)
-        screens.forEach((img) => (img.loading = 'eager'));
+        // Las capturas fijas del modo visible se cargan ya (estaban ocultas y diferidas)
+        tour.querySelectorAll<HTMLImageElement>('.tour__screen img').forEach((img) => {
+            if (img.offsetParent !== null) img.loading = 'eager';
+        });
 
         let current = -1;
         const show = (index: number) => {
@@ -34,14 +36,14 @@ if (tour) {
             steps.forEach((s, i) => s.classList.toggle('is-active', i === index));
             if (bar) bar.textContent = labels[index] ?? '';
             if (count) count.textContent = String(index + 1).padStart(2, '0');
-            screens.forEach((img, i) => {
+            screens.forEach((screen, i) => {
                 if (i === index) {
                     // Entra desde abajo o desde arriba según el sentido del scroll
                     const from = previous === -1 ? 0 : index > previous ? 24 : -24;
-                    gsap.fromTo(img, { autoAlpha: 0, y: from, scale: 1.02 },
+                    gsap.fromTo(screen, { autoAlpha: 0, y: from, scale: 1.02 },
                         { autoAlpha: 1, y: 0, scale: 1, duration: 0.7, ease: 'power3.out', overwrite: true });
                 } else {
-                    gsap.to(img, { autoAlpha: 0, duration: 0.4, ease: 'power2.out', overwrite: true });
+                    gsap.to(screen, { autoAlpha: 0, duration: 0.4, ease: 'power2.out', overwrite: true });
                 }
             });
         };
