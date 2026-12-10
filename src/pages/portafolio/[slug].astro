@@ -1,0 +1,154 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import CornerArrow from '../../components/CornerArrow.astro';
+import Cta from '../../components/Cta.astro';
+import PageHero from '../../components/PageHero.astro';
+import WorkImg from '../../components/WorkImg.astro';
+import { coverOf, projectEntries, projectUrl, type Project } from '../../data/projects';
+import { services } from '../../data/services';
+import { orgId, type PageMeta } from '../../lib/seo';
+import { absUrl } from '../../lib/urls';
+
+// Los proyectos con página propia (Nova POS) no generan /portafolio/{slug}:
+// vercel.json redirige esa URL a su página.
+export const getStaticPaths = (() => {
+    const own = projectEntries.filter(([, p]) => !p.page);
+    return own.map(([slug, project], i) => {
+        const [nextSlug, next] = own[(i + 1) % own.length]!;
+        return { params: { slug }, props: { project, next: { slug: nextSlug, name: next.name } } };
+    });
+}) satisfies GetStaticPaths;
+
+interface Props {
+    project: Project;
+    next: { slug: string; name: string };
+}
+
+const { slug } = Astro.params;
+const { project: p, next } = Astro.props;
+const cover = coverOf(p);
+const rest = p.images.map(([n]) => n).filter((n) => n !== cover);
+const isMobile = p.format === 'mobile';
+const [big] = p.widths;
+const path = `/portafolio/${slug}`;
+const coverPath = `/assets/img/work/${slug}/${cover}-${big}.webp`;
+const serviceLinks = p.services.flatMap((s) => {
+    const service = (services as Record<string, { name: string }>)[s];
+    return service ? [{ slug: s, name: service.name }] : [];
+});
+const host = p.url?.replace(/^https?:\/\//, '');
+
+const page: PageMeta = {
+    title: `${p.name} — ${p.category}`,
+    description: `${p.summary} Proyecto desarrollado por DevLine.`,
+    path,
+    ogType: 'article',
+    breadcrumbs: [['Portafolio', '/portafolio'], [p.name, path]],
+    schema: [{
+        '@type': 'CreativeWork',
+        name: p.name,
+        description: p.summary,
+        url: absUrl(path),
+        image: absUrl(coverPath),
+        creator: { '@id': orgId },
+        genre: p.category,
+        ...(p.url ? { sameAs: p.url } : {}),
+    }],
+};
+---
+<Base page={page}>
+<PageHero crumbs={[['Portafolio', '/portafolio'], [p.name, null]]} lead={p.summary}>
+    <Fragment slot="title">{p.name}<em>.</em></Fragment>
+</PageHero>
+
+<section class="section" style="padding-top: clamp(40px, 5vw, 64px)">
+    <div class="container">
+        <dl class="project-meta" data-reveal>
+            <div><dt class="mono">Cliente</dt><dd>{p.client}</dd></div>
+            <div><dt class="mono">Sector</dt><dd>{p.sector}</dd></div>
+            <div><dt class="mono">Servicio</dt><dd>{serviceLinks.map((s, i) => (
+                <>{i > 0 && ', '}<a class="link" href={`/servicios/${s.slug}`}>{s.name}</a></>
+            ))}</dd></div>
+            <div><dt class="mono">Sitio</dt><dd>
+                {p.url
+                    ? <a href={p.url} target="_blank" rel="noopener">{host!.replace(/\/.*$/, '')} ↗</a>
+                    : p.category}
+            </dd></div>
+        </dl>
+
+        <div class="project-cover" data-reveal>
+            {isMobile ? (
+                <div class="gallery gallery--phones">
+                    {p.images.map(([n]) => (
+                        <div class="phone"><WorkImg slug={slug} n={n} sizes="(min-width: 1100px) 16vw, (min-width: 700px) 30vw, 45vw" /></div>
+                    ))}
+                </div>
+            ) : (
+                <div class="frame">
+                    <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i>{host && <span>{host.replace(/\/$/, '')}</span>}</div>
+                    <WorkImg slug={slug} n={cover} sizes="(min-width: 1400px) 1320px, 94vw" eager />
+                </div>
+            )}
+        </div>
+    </div>
+</section>
+
+<section class="section" style="padding-top: 0">
+    <div class="container split">
+        <div class="split__aside" data-reveal>
+            <p class="split__label mono">El proyecto</p>
+            <h2 class="split__title">Qué construimos.</h2>
+        </div>
+        <div>
+            <div class="prose" data-reveal>
+                {p.body.map((para) => <p>{para}</p>)}
+            </div>
+            <ul class="numbered" data-reveal style="margin-top: 40px">
+                {p.scope.map((item) => <li>{item}</li>)}
+            </ul>
+            {p.challenge && (
+                <>
+                    <h3 class="split__title" style="margin-top: 56px">El reto.</h3>
+                    <div class="prose" style="margin-top: 16px"><p>{p.challenge}</p></div>
+                </>
+            )}
+            {p.results && p.results.length > 0 && (
+                <>
+                    <h3 class="split__title" style="margin-top: 56px">Resultados.</h3>
+                    <ul class="numbered" style="margin-top: 16px">
+                        {p.results.map((r) => <li>{r}</li>)}
+                    </ul>
+                </>
+            )}
+        </div>
+    </div>
+</section>
+
+{!isMobile && rest.length > 0 && (
+    <section class="section section--tint">
+        <div class="container">
+            <div class="gallery gallery--2">
+                {rest.map((n) => (
+                    <div class="frame" data-reveal>
+                        <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <WorkImg slug={slug} n={n} sizes="(min-width: 900px) 46vw, 94vw" />
+                    </div>
+                ))}
+            </div>
+        </div>
+    </section>
+)}
+
+<div class="container">
+    <a class="next-project" href={projectUrl(next.slug)}>
+        <span class="next-project__label mono">Siguiente proyecto</span>
+        <span class="next-project__name">
+            {next.name}
+            <CornerArrow />
+        </span>
+    </a>
+</div>
+
+<Cta />
+</Base>

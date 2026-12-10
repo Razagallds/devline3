@@ -1,0 +1,42 @@
+---
+/**
+ * Cabecera de páginas internas.
+ * - crumbs: [['Servicios', '/servicios'], ['Desarrollo web', null]]
+ * - slot "title": contenido del <h1> (usa <em> para el acento)
+ * - slot por defecto: botones de acción (opcional)
+ */
+interface Props {
+    crumbs: [label: string, href: string | null][];
+    lead?: string;
+    size?: 'sm';
+}
+
+const { crumbs, lead, size } = Astro.props;
+const hasActions = Astro.slots.has('default');
+---
+<section class="page-hero">
+    <svg class="page-hero__orbit" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <ellipse cx="1040" cy="420" rx="560" ry="120" transform="rotate(-9 1040 420)" />
+        <ellipse cx="1060" cy="440" rx="500" ry="96" transform="rotate(7 1060 440)" />
+        <line x1="1352" y1="150" x2="1352" y2="270" />
+        <path class="star" d="M1352 192c.2 5.4 2.9 8.1 8.3 8.3-5.4.2-8.1 2.9-8.3 8.3-.2-5.4-2.9-8.1-8.3-8.3 5.4-.2 8.1-2.9 8.3-8.3Z" />
+        <circle class="star star--accent" cx="760" cy="512" r="3" />
+    </svg>
+    <div class="container">
+        <nav class="breadcrumbs mono" aria-label="Ruta de navegación">
+            <ol>
+                <li><a href="/">Inicio</a></li>
+                {crumbs.map(([label, href], i) => (
+                    <li>
+                        {href && i < crumbs.length - 1
+                            ? <a href={href}>{label}</a>
+                            : <span aria-current="page">{label}</span>}
+                    </li>
+                ))}
+            </ol>
+        </nav>
+        <h1 class:list={['page-hero__title', size && `page-hero__title--${size}`]} data-reveal><slot name="title" /></h1>
+        {lead && <p class="page-hero__lead" data-reveal style="--i: 1">{lead}</p>}
+        {hasActions && <div class="page-hero__actions" data-reveal style="--i: 2"><slot /></div>}
+    </div>
+</section>

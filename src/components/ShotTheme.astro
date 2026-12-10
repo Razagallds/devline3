@@ -1,0 +1,14 @@
+---
+/** Selector "Claro / Oscuro" para las capturas de Nova POS (scripts/shot-theme.ts). */
+interface Props {
+    class?: string;
+    /** Sobre fondo oscuro. */
+    dark?: boolean;
+}
+const { class: className, dark = false } = Astro.props;
+---
+<div class:list={['shot-theme', { 'shot-theme--dark': dark }, className]} role="group" aria-label="Tema de las capturas">
+    <span class="shot-theme__label mono">Capturas</span>
+    <button type="button" class="shot-theme__btn" data-shots-set="light" aria-pressed="true">Claro</button>
+    <button type="button" class="shot-theme__btn" data-shots-set="dark" aria-pressed="false">Oscuro</button>
+</div>

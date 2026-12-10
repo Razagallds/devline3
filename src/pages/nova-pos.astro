@@ -1,0 +1,255 @@
+---
+import Base from '../layouts/Base.astro';
+import BtnArrow from '../components/BtnArrow.astro';
+import Cta from '../components/Cta.astro';
+import NovaShot from '../components/NovaShot.astro';
+import PageHero from '../components/PageHero.astro';
+import ShotTheme from '../components/ShotTheme.astro';
+import { orgId, type PageMeta } from '../lib/seo';
+import { absUrl, pad2, waLink } from '../lib/urls';
+
+interface Plan {
+    name: string;
+    price: number;
+    desc: string;
+    items: string[];
+    ideal: string;
+    featured?: boolean;
+}
+
+const features: [name: string, items: string[]][] = [
+    ['Punto de venta', ['Búsqueda rápida de productos', 'Múltiples métodos de pago', 'Cálculo automático de IGV', 'Cotizaciones']],
+    ['Facturación SUNAT', ['Boletas y facturas electrónicas', 'Envío automático a SUNAT y CDR', 'Notas de crédito y anulaciones', 'Consulta RUC/DNI integrada']],
+    ['Inventario', ['Stock en tiempo real', 'Alertas de stock bajo', 'Categorías e imágenes', 'Importación desde Excel']],
+    ['Caja', ['Apertura y cierre de turno', 'Arqueo de caja detallado', 'Registro de gastos', 'Historial de sesiones']],
+    ['Reportes', ['Dashboard con métricas clave', 'Ventas por método de pago', 'Historial de transacciones', 'Exportación a Excel']],
+    ['Clientes', ['Base de datos de clientes', 'Historial de compras', 'Datos tributarios', 'Kardex por producto']],
+    ['Seguridad', ['Roles: admin, cajero, mozo y cocina', 'Contraseñas encriptadas', 'Registro de actividad (logs)', 'Control por usuario']],
+    ['Equipos', ['PC, tablet o celular, desde el navegador', 'Ticketeras térmicas de 80 mm', 'Lectores de código de barras', 'Funciona sin internet, en la red del local']],
+];
+
+const plans: Plan[] = [
+    {
+        name: 'Standard', price: 45,
+        desc: 'Funcionalidad completa, sin facturación electrónica.',
+        items: ['1 dispositivo, usuarios ilimitados', 'Ventas, inventario y reportes', 'Clientes y sesiones de caja', 'Configuración de ticketera', 'Soporte por correo'],
+        ideal: 'Food trucks, cafeterías pequeñas y tiendas de barrio.',
+    },
+    {
+        name: 'Plus', price: 75, featured: true,
+        desc: 'Todo el sistema con facturación SUNAT incluida.',
+        items: ['Todo lo del plan Standard', 'Boletas, facturas y notas de crédito', 'Envío automático a SUNAT + CDR', 'Consulta RUC/DNI integrada', 'Soporte prioritario por WhatsApp'],
+        ideal: 'Restaurantes, pollerías, boutiques y ferreterías.',
+    },
+    {
+        name: 'Pro', price: 85,
+        desc: 'Máxima potencia, con API para integraciones.',
+        items: ['Todo lo del plan Plus', 'API de consultas y webhooks', 'Integración con sistemas externos', 'Reportes avanzados exportables', 'Asesoría técnica mensual'],
+        ideal: 'Cadenas, e-commerce y empresas con sistemas propios.',
+    },
+];
+
+// Recorrido por el producto: cada paso usa una captura real (public/assets/img/work/nova-pos)
+const tour: { n: number; kicker: string; title: string; text: string; bar: string }[] = [
+    {
+        n: 2, kicker: 'Vender', bar: 'Nova POS — Venta',
+        title: 'Vende en segundos.',
+        text: 'Toca los productos de la carta para agregarlos a la orden, ajusta las cantidades con el teclado y cobra en efectivo, tarjeta, transferencia, Yape o Plin. Nova POS calcula el IGV y el vuelto, y emite la boleta o la factura en el mismo paso.',
+    },
+    {
+        n: 3, kicker: 'Caja', bar: 'Nova POS — Caja',
+        title: 'Caja ordenada en cada turno.',
+        text: 'Ve el efectivo que debe haber en caja y lo cobrado con cada método de pago, registra ingresos y retiros, y cierra el turno. Cada acción tiene su atajo de teclado para ir más rápido.',
+    },
+    {
+        n: 1, kicker: 'Controlar', bar: 'Nova POS — Inicio',
+        title: 'Tus números, de un vistazo.',
+        text: 'La pantalla de inicio muestra las ventas del día comparadas con la semana anterior, los últimos 7 días, el ticket promedio y cómo pagan tus clientes.',
+    },
+];
+
+const page: PageMeta = {
+    title: 'Nova POS: punto de venta con facturación SUNAT',
+    description: 'Nova POS es el sistema de punto de venta para negocios peruanos: facturación electrónica SUNAT, inventario, control de caja y reportes. Desde S/ 45 al mes.',
+    path: '/nova-pos',
+    breadcrumbs: [['Nova POS', '/nova-pos']],
+    schema: [{
+        '@type': 'SoftwareApplication',
+        name: 'Nova POS',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web, Windows',
+        description: 'Sistema de punto de venta con facturación electrónica SUNAT, inventario, control de caja y reportes.',
+        url: absUrl('/nova-pos'),
+        image: absUrl('/assets/img/work/nova-pos/1-1600.webp'),
+        publisher: { '@id': orgId },
+        offers: plans.map((pl) => ({
+            '@type': 'Offer',
+            name: `Plan ${pl.name}`,
+            price: String(pl.price),
+            priceCurrency: 'PEN',
+            priceSpecification: {
+                '@type': 'UnitPriceSpecification',
+                price: String(pl.price),
+                priceCurrency: 'PEN',
+                unitCode: 'MON',
+            },
+        })),
+    }, {
+        '@type': 'VideoObject',
+        name: 'Demo de Nova POS: una venta de principio a fin',
+        description: 'Grabación de Nova POS con datos de prueba: venta, cobro en efectivo con cálculo de IGV y vuelto, caja del turno y tablero de ventas.',
+        thumbnailUrl: absUrl('/assets/img/work/nova-pos/demo-poster.webp'),
+        contentUrl: absUrl('/assets/video/nova-pos-demo.mp4'),
+        uploadDate: '2026-12-09',
+        duration: 'PT21S',
+        publisher: { '@id': orgId },
+    }],
+};
+---
+<Base page={page}>
+<script is:inline>
+    // Modo de las capturas antes de pintar: elección guardada o, si no hay, el tema del sitio.
+    (function () {
+        var m;
+        try { m = localStorage.getItem('devline-shots'); } catch (e) {}
+        if (m !== 'light' && m !== 'dark') m = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.shots = m;
+    })();
+</script>
+<PageHero
+    crumbs={[['Nova POS', null]]}
+    size="sm"
+    lead="Vende rápido, controla tu inventario y emite comprobantes electrónicos SUNAT desde la PC, la tablet o el celular. Funciona en la red de tu negocio, incluso sin internet."
+>
+    <Fragment slot="title">El punto de venta hecho para <em>negocios peruanos.</em></Fragment>
+    <a class="btn btn--primary" href="#planes"><span>Ver planes</span><BtnArrow /></a>
+    <a class="btn btn--ghost" href={waLink('Hola, quiero información sobre Nova POS')} target="_blank" rel="noopener"><span>Solicitar demostración</span></a>
+</PageHero>
+
+<section class="section" style="padding-top: clamp(40px, 5vw, 72px)">
+    <div class="container">
+        <ShotTheme class="shot-theme--hero" />
+        <div class="frame frame--shadow" data-reveal>
+            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Nova POS — Inicio</span></div>
+            <NovaShot n={1} sizes="(min-width: 1400px) 1320px, 94vw" eager />
+        </div>
+    </div>
+</section>
+
+<section class="section" style="padding-top: 0">
+    <div class="container">
+        <header class="section-head" data-reveal>
+            <p class="section-head__index mono">01 <span>/</span> Funciones</p>
+            <h2 class="section-head__title">Todo lo que tu negocio necesita para vender.</h2>
+            <p class="section-head__lead">Diseñado para restaurantes, cafeterías, minimarkets, boutiques y ferreterías. Fácil de usar desde el primer día.</p>
+        </header>
+        <div class="feature-grid">
+            {features.map(([name, items], i) => (
+                <div class="feature" data-reveal style={`--i: ${i % 4}`}>
+                    <span class="mono">{pad2(i + 1)}</span>
+                    <h3>{name}</h3>
+                    <ul>{items.map((it) => <li>{it}</li>)}</ul>
+                </div>
+            ))}
+        </div>
+    </div>
+</section>
+
+<section class="section demo" id="demo" aria-labelledby="demo-title">
+    <div class="container">
+        <header class="section-head" data-reveal>
+            <p class="section-head__index mono">02 <span>/</span> Demo</p>
+            <h2 class="section-head__title" id="demo-title">Mira una venta de principio a fin.</h2>
+            <p class="section-head__lead">Grabación real de Nova POS con datos de prueba: se agregan cinco platos, se cobra en efectivo y el sistema calcula el IGV y el vuelto. Después, la caja del turno y el tablero de ventas.</p>
+        </header>
+        <figure class="demo__media" data-reveal>
+            <div class="frame frame--shadow">
+                <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Nova POS — Demo</span></div>
+                <video class="demo__video" controls muted loop playsinline preload="none" width="1280" height="800"
+                       poster="/assets/img/work/nova-pos/demo-poster.webp" data-demo-video
+                       aria-label="Demostración de Nova POS: venta, cobro con vuelto, caja y tablero de ventas">
+                    <source src="/assets/video/nova-pos-demo.webm" type="video/webm" />
+                    <source src="/assets/video/nova-pos-demo.mp4" type="video/mp4" />
+                </video>
+            </div>
+            <figcaption class="demo__caption mono">21 s · sin sonido · datos de prueba</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="tour" id="recorrido" aria-labelledby="tour-title" data-tour>
+    <div class="container">
+        <header class="section-head" data-reveal>
+            <p class="section-head__index mono">03 <span>/</span> Recorrido</p>
+            <h2 class="section-head__title" id="tour-title">Así se ve un día con Nova POS.</h2>
+            <p class="section-head__lead">De la primera venta al cierre de caja, todo en la misma aplicación.</p>
+        </header>
+        <ShotTheme dark class="shot-theme--tour" />
+        <div class="tour__grid">
+            <ol class="tour__steps">
+                {tour.map((t, i) => (
+                    <li class="tour__step" data-tour-step>
+                        <p class="tour__kicker mono">{pad2(i + 1)} <span>/</span> {t.kicker}</p>
+                        <h3 class="tour__title">{t.title}</h3>
+                        <p class="tour__text">{t.text}</p>
+                        <div class="tour__step-media frame frame--dark">
+                            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>{t.bar}</span></div>
+                            <NovaShot n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" />
+                        </div>
+                    </li>
+                ))}
+            </ol>
+            <!-- Escritorio con JS: pantalla fija que cambia de captura con cada paso (tour.ts) -->
+            <div class="tour__stage" aria-hidden="true">
+                <div class="frame frame--dark tour__frame">
+                    <div class="frame__bar"><i></i><i></i><i></i><span data-tour-bar>{tour[0]!.bar}</span></div>
+                    <div class="tour__screens">
+                        {tour.map((t) => <NovaShot n={t.n} sizes="(min-width: 1000px) 56vw, 94vw" class="tour__screen" />)}
+                    </div>
+                </div>
+                <div class="tour__progress mono"><span data-tour-count>01</span> / {pad2(tour.length)}</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--tint" id="planes">
+    <div class="container">
+        <header class="section-head" data-reveal>
+            <p class="section-head__index mono">04 <span>/</span> Planes</p>
+            <h2 class="section-head__title">Precios claros, sin letra pequeña.</h2>
+            <p class="section-head__lead">Pago mensual en soles. Todos los planes incluyen la configuración de tu ticketera.</p>
+        </header>
+        <div class="pricing">
+            {plans.map((pl, i) => (
+                <article class:list={['plan', pl.featured && 'plan--featured']} data-reveal style={`--i: ${i}`}>
+                    {pl.featured && <span class="plan__badge mono">Más elegido</span>}
+                    <h3 class="plan__name mono">Plan {pl.name}</h3>
+                    <p class="plan__price">S/ {pl.price}<small>/ mes</small></p>
+                    <p class="plan__desc">{pl.desc}</p>
+                    <ul class="check-list">
+                        {pl.items.map((it) => <li>{it}</li>)}
+                    </ul>
+                    <p class="plan__ideal"><strong>Ideal para:</strong> {pl.ideal}</p>
+                    <a class:list={['btn', pl.featured ? 'btn--light' : 'btn--primary']}
+                       href={waLink(`Hola, me interesa el plan ${pl.name} de Nova POS`)}
+                       target="_blank" rel="noopener"><span>Elegir {pl.name}</span></a>
+                </article>
+            ))}
+        </div>
+        <div class="pricing-note" data-reveal>
+            <p>Descuento por pago anticipado: 5% por 3 meses, 10% por 6 meses y 15% por 12 meses.</p>
+        </div>
+    </div>
+</section>
+
+<Cta text="Escríbenos y te mostramos cómo funciona Nova POS con los productos de tu negocio.">
+    <Fragment slot="title">¿Quieres verlo <em>funcionando</em>?</Fragment>
+</Cta>
+</Base>
+
+<script>
+    import '../scripts/tour';
+    import '../scripts/demo-video';
+    import '../scripts/shot-theme';
+</script>

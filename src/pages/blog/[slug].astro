@@ -1,0 +1,99 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import CornerArrow from '../../components/CornerArrow.astro';
+import PageHero from '../../components/PageHero.astro';
+import { site } from '../../config';
+import { services } from '../../data/services';
+import { team } from '../../data/team';
+import { formatDate, getPosts, isoDate, readingTime, type Post } from '../../lib/blog';
+import { orgId, type PageMeta } from '../../lib/seo';
+import { absUrl } from '../../lib/urls';
+
+export const getStaticPaths = (async () => {
+    const posts = await getPosts();
+    return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+    post: Post;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const d = post.data;
+const path = `/blog/${post.id}`;
+const author = team.find((m) => m.photo === d.author);
+const related = d.services.flatMap((slug) => {
+    const s = (services as Record<string, { name: string; summary: string }>)[slug];
+    return s ? [{ slug, ...s }] : [];
+});
+
+const page: PageMeta = {
+    title: d.seoTitle ?? d.title,
+    description: d.description,
+    path,
+    ogType: 'article',
+    published: d.pubDate,
+    modified: d.updatedDate ?? d.pubDate,
+    noindex: d.draft,
+    breadcrumbs: [['Blog', '/blog'], [d.title, path]],
+    schema: [{
+        '@type': 'BlogPosting',
+        headline: d.title,
+        description: d.description,
+        url: absUrl(path),
+        mainEntityOfPage: absUrl(path),
+        image: absUrl(`/og${path}.png`),
+        datePublished: isoDate(d.pubDate),
+        dateModified: isoDate(d.updatedDate ?? d.pubDate),
+        inLanguage: 'es-PE',
+        ...(d.tags.length ? { keywords: d.tags.join(', ') } : {}),
+        author: author
+            ? { '@type': 'Person', name: author.name, jobTitle: author.role, ...(author.github ? { sameAs: [author.github] } : {}) }
+            : { '@id': orgId },
+        publisher: { '@id': orgId },
+    }],
+};
+---
+<Base page={page}>
+<PageHero crumbs={[['Blog', '/blog'], [d.title, null]]} size="sm" lead={d.description}>
+    <Fragment slot="title">{d.title}</Fragment>
+</PageHero>
+
+<section class="section" style="padding-top: clamp(32px, 4vw, 56px)">
+    <div class="container">
+        <p class="article-meta mono">
+            <time datetime={isoDate(d.pubDate)}>{formatDate(d.pubDate)}</time>
+            {d.updatedDate && <span> · Actualizado el <time datetime={isoDate(d.updatedDate)}>{formatDate(d.updatedDate)}</time></span>}
+            <span aria-hidden="true"> / </span>{readingTime(post)} min de lectura
+            <span aria-hidden="true"> / </span>{author ? author.name : `Equipo ${site.name}`}
+            {d.draft && <span class="post-row__draft">Borrador: no se publica</span>}
+        </p>
+        <article class="article">
+            <Content />
+        </article>
+
+        {related.length > 0 && (
+            <aside class="article-related" aria-labelledby="related-title">
+                <h2 class="mono" id="related-title">Servicios relacionados</h2>
+                <ul>
+                    {related.map((s) => (
+                        <li>
+                            <a href={`/servicios/${s.slug}`}>
+                                <strong>{s.name}</strong>
+                                <span>{s.summary}</span>
+                                <CornerArrow />
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </aside>
+        )}
+    </div>
+</section>
+
+<Cta />
+</Base>

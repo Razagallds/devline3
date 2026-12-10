@@ -1,0 +1,114 @@
+---
+import Base from '../layouts/Base.astro';
+import BtnArrow from '../components/BtnArrow.astro';
+import PageHero from '../components/PageHero.astro';
+import { site } from '../config';
+import { serviceEntries } from '../data/services';
+import { orgId, type PageMeta } from '../lib/seo';
+import { absUrl } from '../lib/urls';
+
+const page: PageMeta = {
+    title: 'Contacto: cotiza tu proyecto de software',
+    description: `Cuéntanos tu proyecto y recibe una propuesta de DevLine. Escríbenos a ${site.email} o por WhatsApp al ${site.phone}.`,
+    path: '/contacto',
+    breadcrumbs: [['Contacto', '/contacto']],
+    schema: [{
+        '@type': 'ContactPage',
+        url: absUrl('/contacto'),
+        about: { '@id': orgId },
+    }],
+};
+---
+<Base page={page}>
+<PageHero
+    crumbs={[['Contacto', null]]}
+    lead="Cuéntanos qué necesitas construir. Te respondemos en menos de 24 horas hábiles con los siguientes pasos."
+>
+    <Fragment slot="title">Hablemos de tu <em>proyecto.</em></Fragment>
+</PageHero>
+
+<section class="section">
+    <div class="container contact">
+        <div data-reveal>
+            <div class="contact-info">
+                <a href={`mailto:${site.email}`}>
+                    <span class="mono">Correo</span>
+                    <strong>{site.email}</strong>
+                </a>
+                <a href={site.whatsapp} target="_blank" rel="noopener">
+                    <span class="mono">WhatsApp</span>
+                    <strong>{site.phone}</strong>
+                </a>
+                <div>
+                    <span class="mono">Ubicación</span>
+                    <strong>{site.city}, {site.countryName}</strong>
+                </div>
+            </div>
+
+            <div class="contact-steps">
+                <h2 class="mono">Qué pasa después</h2>
+                <ol class="numbered">
+                    <li>Revisamos tu mensaje y te respondemos en menos de 24 horas hábiles.</li>
+                    <li>Agendamos una reunión para entender tu negocio y tus objetivos.</li>
+                    <li>Te enviamos una propuesta con alcance, cronograma y costo.</li>
+                </ol>
+            </div>
+        </div>
+
+        <form class="form" action="/api/contacto" method="post" data-contact-form data-reveal novalidate>
+            <div class="form__grid">
+                <div class="field">
+                    <label class="mono" for="f-nombre">Nombre</label>
+                    <input id="f-nombre" name="nombre" type="text" autocomplete="name" required maxlength="100">
+                </div>
+                <div class="field">
+                    <label class="mono" for="f-email">Correo</label>
+                    <input id="f-email" name="email" type="email" autocomplete="email" required maxlength="150">
+                </div>
+                <div class="field">
+                    <label class="mono" for="f-empresa">Empresa <span class="opt">(opcional)</span></label>
+                    <input id="f-empresa" name="empresa" type="text" autocomplete="organization" maxlength="120">
+                </div>
+                <div class="field">
+                    <label class="mono" for="f-telefono">Teléfono <span class="opt">(opcional)</span></label>
+                    <input id="f-telefono" name="telefono" type="tel" autocomplete="tel" maxlength="30">
+                </div>
+                <div class="field field--full">
+                    <label class="mono" for="f-tipo">Tipo de proyecto</label>
+                    <select id="f-tipo" name="tipo" required>
+                        <option value="" disabled selected>Selecciona una opción</option>
+                        {serviceEntries.map(([slug, s]) => <option value={slug}>{s.name}</option>)}
+                        <option value="nova-pos">Nova POS</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                <div class="field field--full">
+                    <label class="mono" for="f-mensaje">Cuéntanos tu proyecto</label>
+                    <textarea id="f-mensaje" name="mensaje" rows="6" required minlength="10" maxlength="5000"
+                              placeholder="¿Qué necesitas construir y qué objetivo quieres lograr?"></textarea>
+                </div>
+            </div>
+
+            <!-- Campo trampa para bots: los humanos no lo ven -->
+            <div class="form__hp" aria-hidden="true">
+                <label for="f-web">No completar</label>
+                <input id="f-web" name="web" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <!-- Momento en que se abrió el formulario (lo completa main.ts) -->
+            <input type="hidden" name="t" value="">
+
+            <div class="form__foot">
+                <p class="form__legal">Usaremos tus datos solo para responder a tu consulta.</p>
+                <button class="btn btn--primary" type="submit">
+                    <span>Enviar mensaje</span>
+                    <BtnArrow />
+                </button>
+            </div>
+
+            <p class="form__status" role="status" aria-live="polite" data-form-status hidden></p>
+            <p class="form__status form__status--ok form__notice" id="enviado">Mensaje enviado. Te responderemos muy pronto.</p>
+            <p class="form__status form__status--error form__notice" id="no-enviado">No pudimos enviar tu mensaje. Revisa los datos o escríbenos por WhatsApp.</p>
+        </form>
+    </div>
+</section>
+</Base>

@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import BtnArrow from '../components/BtnArrow.astro';
+import type { PageMeta } from '../lib/seo';
+
+const page: PageMeta = {
+    title: 'Página no encontrada',
+    description: 'La página que buscas no existe o fue movida.',
+    path: '/404',
+    noindex: true,
+};
+---
+<Base page={page}>
+<section class="error-page">
+    <div>
+        <p class="error-page__code" aria-hidden="true">404</p>
+        <h1>Esta página no existe.</h1>
+        <p>Puede que el enlace esté roto o que la página haya cambiado de dirección.</p>
+        <a class="btn btn--primary" href="/">
+            <span>Volver al inicio</span>
+            <BtnArrow />
+        </a>
+    </div>
+</section>
+</Base>

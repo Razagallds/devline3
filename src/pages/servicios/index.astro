@@ -1,0 +1,67 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import PageHero from '../../components/PageHero.astro';
+import { serviceEntries } from '../../data/services';
+import type { PageMeta } from '../../lib/seo';
+import { absUrl, pad2 } from '../../lib/urls';
+
+const page: PageMeta = {
+    title: 'Servicios de desarrollo de software, web y apps',
+    description: 'Sistemas a medida, desarrollo web, aplicaciones móviles, software de escritorio y automatización con IA. Conoce los servicios de DevLine para empresas en Perú.',
+    path: '/servicios',
+    breadcrumbs: [['Servicios', '/servicios']],
+    schema: [{
+        '@type': 'ItemList',
+        name: 'Servicios de DevLine',
+        itemListElement: serviceEntries.map(([slug, s], i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: absUrl(`/servicios/${slug}`),
+            name: s.name,
+        })),
+    }],
+};
+---
+<Base page={page}>
+<PageHero
+    crumbs={[['Servicios', null]]}
+    lead="Un mismo equipo se encarga del diseño, el desarrollo y el soporte. Elige por dónde empezar: te ayudamos a definir el alcance correcto para tu negocio."
+>
+    <Fragment slot="title">Lo que <em>construimos</em> para tu empresa.</Fragment>
+</PageHero>
+
+<section class="section">
+    <div class="container">
+        <div class="service-cards">
+            {serviceEntries.map(([slug, s], i) => (
+                <article class="service-card" data-reveal>
+                    <div class="service-card__top mono"><span>{pad2(i + 1)}</span><span>{s.kicker}</span></div>
+                    <h2 class="service-card__name">{s.name}</h2>
+                    <p>{s.summary}</p>
+                    <ul class="numbered">
+                        {s.includes.slice(0, 3).map((item) => <li>{item}</li>)}
+                    </ul>
+                    <span class="service-card__more">
+                        Ver servicio
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.3 8h9.4M8.7 4l4 4-4 4"/></svg>
+                    </span>
+                    <a class="service-card__cover" href={`/servicios/${slug}`} aria-label={s.name}></a>
+                </article>
+            ))}
+            <article class="service-card service-card--cta" data-reveal>
+                <div class="service-card__top mono"><span>—</span><span>A medida</span></div>
+                <h2 class="service-card__name">¿Necesitas algo distinto?</h2>
+                <p>Si tu proyecto no encaja en estas categorías, cuéntanos la idea. Evaluamos la viabilidad y te proponemos el mejor camino.</p>
+                <span class="service-card__more">
+                    Conversemos
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.3 8h9.4M8.7 4l4 4-4 4"/></svg>
+                </span>
+                <a class="service-card__cover" href="/contacto" aria-label="Contactar a DevLine"></a>
+            </article>
+        </div>
+    </div>
+</section>
+
+<Cta />
+</Base>
