@@ -108,11 +108,11 @@ const page: PageMeta = {
 ---
 <Base page={page}>
 <script is:inline>
-    // Modo de las capturas antes de pintar: elección guardada o preferencia del sistema.
+    // Modo de las capturas antes de pintar: elección guardada o, si no hay, el tema del sitio.
     (function () {
         var m;
         try { m = localStorage.getItem('devline-shots'); } catch (e) {}
-        if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (m !== 'light' && m !== 'dark') m = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
         document.documentElement.dataset.shots = m;
     })();
 </script>

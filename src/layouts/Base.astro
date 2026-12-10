@@ -44,7 +44,16 @@ const year = new Date().getFullYear();
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script is:inline>document.documentElement.classList.add('js')</script>
+    <script is:inline>
+        // Tema antes de pintar (sin parpadeo): elección guardada o preferencia del sistema.
+        (function (d) {
+            d.classList.add('js');
+            var t;
+            try { t = localStorage.getItem('devline-theme'); } catch (e) {}
+            if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            d.dataset.theme = t;
+        })(document.documentElement);
+    </script>
 
     <title>{title}</title>
     <meta name="description" content={description}>
@@ -70,7 +79,8 @@ const year = new Date().getFullYear();
 
     <script is:inline type="application/ld+json" set:html={jsonLdFor(page)} />
 
-    <meta name="theme-color" content="#F3F3F0">
+    <meta name="theme-color" content="#F3F3F0" media="(prefers-color-scheme: light)" data-theme-color>
+    <meta name="theme-color" content="#0B0F1A" media="(prefers-color-scheme: dark)" data-theme-color>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/img/brand/apple-touch-icon.png">
     {hasBlog && <link rel="alternate" type="application/rss+xml" title="Blog de DevLine" href="/rss.xml">}
@@ -102,6 +112,11 @@ const year = new Date().getFullYear();
                 <span>Cotizar proyecto</span>
                 <BtnArrow />
             </a>
+            <button class="theme-toggle" type="button" aria-pressed="false" data-theme-toggle>
+                <span class="sr-only">Modo oscuro</span>
+                <svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+            </button>
             <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
                 <span class="sr-only">Abrir menú</span>
                 <span class="menu-toggle__bars" aria-hidden="true"></span>
@@ -183,6 +198,7 @@ const year = new Date().getFullYear();
     <span>WhatsApp</span>
 </a>
 
+<script src="../scripts/theme.ts"></script>
 <script src="../scripts/main.ts"></script>
 </body>
 </html>

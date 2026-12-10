@@ -1,7 +1,8 @@
 /**
  * Capturas de Nova POS en modo claro u oscuro. El modo inicial lo fija un script en línea
  * de nova-pos.astro (antes de pintar, sin parpadeo): la elección guardada o, si no hay,
- * la preferencia del sistema. Aquí se conectan los botones.
+ * el tema del sitio. Aquí se conectan los botones; sin elección propia, las capturas
+ * siguen al tema del sitio cuando cambia.
  */
 const KEY = 'devline-shots';
 type Mode = 'light' | 'dark';
@@ -23,3 +24,9 @@ buttons.forEach((b) =>
         try { localStorage.setItem(KEY, mode); } catch { /* sin almacenamiento: solo esta visita */ }
     }),
 );
+
+window.addEventListener('devline:theme', (e) => {
+    let own: string | null = null;
+    try { own = localStorage.getItem(KEY); } catch { /* nada */ }
+    if (own !== 'light' && own !== 'dark') sync((e as CustomEvent<Mode>).detail === 'dark' ? 'dark' : 'light');
+});

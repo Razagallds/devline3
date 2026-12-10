@@ -70,8 +70,14 @@ Ver `.env.example` para la lista completa de variables.
 
 ## Tareas frecuentes
 
-**Cambiar el color de marca:** edita `--accent` al inicio de `src/styles/app.css`
-(y el `fill` de `public/favicon.svg`).
+**Cambiar el color de marca:** al inicio de `src/styles/app.css` edita `--brand` (núcleo del logo) y
+`--accent` (texto y detalles) en los dos bloques, el claro (`:root`) y el oscuro (`:root[data-theme="dark"]`),
+y el `fill` de `public/favicon.svg`. Todos los colores son variables: no escribas colores sueltos en los estilos.
+
+**Modo claro / oscuro:** el botón sol/luna de la cabecera cambia `<html data-theme>`. La elección se guarda en
+`localStorage` (`devline-theme`); sin elección, el sitio sigue al sistema. Un script en línea de `Base.astro`
+lo aplica antes de pintar (sin parpadeo) y `src/scripts/theme.ts` maneja el botón y avisa con el evento
+`devline:theme`. Las bandas oscuras (Nova POS, llamada final, pie) usan `--night`, que en oscuro sube a azul marino.
 
 **Agregar un proyecto al portafolio**
 1. Copia las capturas a `devline2/PROYECTOS/CARPETA` y regístrala en `projects` de `tools/build-images.ts`.
@@ -109,7 +115,8 @@ La portada usa la imagen fija `public/assets/img/brand/og-default.jpg`.
 **Capturas de Nova POS en modo claro y oscuro:** cada captura existe en dos versiones,
 `{n}-{ancho}.webp` (tema claro de NovaPos) y `{n}-dark-{ancho}.webp` (tema "NovaPos", azul noche con cian,
 el que va con el logo). `NovaShot.astro` pone las dos y `ShotTheme.astro` es el selector "Claro / Oscuro"
-de la página de Nova POS; la portada usa la oscura porque su banda es oscura.
+de la página de Nova POS; sin elección propia, las capturas siguen el tema del sitio.
+La portada usa la oscura porque su banda es oscura.
 
 **Video de demostración de Nova POS:** `public/assets/video/nova-pos-demo.{webm,mp4}` y su póster
 `public/assets/img/work/nova-pos/demo-poster.webp`. Es una grabación de NovaPos Web con sus datos de prueba
