@@ -1,0 +1,100 @@
+---
+/**
+ * Perfil de cada persona del equipo: /equipo/{slug}.
+ * Sirve para que una búsqueda del nombre en Google muestre que la persona es parte
+ * de DevLine (ProfilePage + Person con worksFor, enlazado al nodo Organization).
+ */
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import PageHero from '../../components/PageHero.astro';
+import { site } from '../../config';
+import { memberPath, team, type Member } from '../../data/team';
+import { personId, schemaPerson, type PageMeta } from '../../lib/seo';
+import { absUrl } from '../../lib/urls';
+
+export const getStaticPaths = (() =>
+    team.map((member) => ({ params: { slug: member.slug }, props: { member } }))
+) satisfies GetStaticPaths;
+
+interface Props {
+    member: Member;
+}
+
+const { member: m } = Astro.props;
+const path = memberPath(m);
+const others = team.filter((o) => o.slug !== m.slug);
+const links: [label: string, href: string][] = [
+    ...(m.github ? [['GitHub', m.github] as [string, string]] : []),
+    ...(m.linkedin ? [['LinkedIn', m.linkedin] as [string, string]] : []),
+];
+
+const page: PageMeta = {
+    title: `${m.name} · ${m.role}`,
+    description: `${m.name} es ${m.role.toLowerCase()} en ${site.name}, empresa peruana de desarrollo de software. Conoce su perfil, su rol y en qué trabaja.`,
+    path,
+    breadcrumbs: [['Nosotros', '/nosotros'], [m.short, path]],
+    schema: [
+        {
+            '@type': 'ProfilePage',
+            '@id': `${absUrl(path)}#profile`,
+            url: absUrl(path),
+            name: `${m.name} | ${site.name}`,
+            inLanguage: 'es-PE',
+            mainEntity: { '@id': personId(m) },
+        },
+        schemaPerson(m),
+    ],
+};
+---
+<Base page={page}>
+<PageHero crumbs={[['Nosotros', '/nosotros'], [m.short, null]]} lead={`${m.role} en ${site.name}`}>
+    <Fragment slot="title">{m.name}<em>.</em></Fragment>
+</PageHero>
+
+<section class="section" style="padding-top: clamp(40px, 5vw, 64px)">
+    <div class="container split profile">
+        <div class="split__aside" data-reveal>
+            <div class="member__photo profile__photo">
+                <img src={`/assets/img/team/${m.photo}-800.webp`}
+                     srcset={`/assets/img/team/${m.photo}-400.webp 400w, /assets/img/team/${m.photo}-800.webp 800w`}
+                     sizes="(min-width: 1000px) 34vw, 100vw" width="800" height="800"
+                     alt={`${m.name}, ${m.role} en ${site.name}`} fetchpriority="high" decoding="async">
+            </div>
+        </div>
+        <div>
+            <p class="split__label mono" data-reveal>Perfil</p>
+            <div class="prose" data-reveal style="margin-top: 24px">
+                {m.bio.map((p) => <p>{p}</p>)}
+            </div>
+
+            <dl class="project-meta" data-reveal>
+                <div><dt class="mono">Rol</dt><dd>{m.role}</dd></div>
+                <div><dt class="mono">Empresa</dt><dd><a href="/nosotros">{site.name}</a></dd></div>
+                <div><dt class="mono">Ubicación</dt><dd>{site.city}, {site.countryName}</dd></div>
+                <div><dt class="mono">{links.length ? 'Perfiles' : 'Contacto'}</dt><dd>
+                    {links.length
+                        ? links.map(([label, href], i) => <>{i > 0 && ', '}<a href={href} target="_blank" rel="noopener me">{label} ↗</a></>)
+                        : <a href={`mailto:${site.email}`}>{site.email}</a>}
+                </dd></div>
+            </dl>
+
+            <p class="split__label mono" data-reveal style="margin-top: clamp(40px, 5vw, 56px)">Áreas</p>
+            <ul class="tags" data-reveal style="margin-top: 16px">
+                {m.skills.map((s) => <li>{s}</li>)}
+            </ul>
+
+            <p class="split__label mono" data-reveal style="margin-top: clamp(40px, 5vw, 56px)">También en el equipo</p>
+            <ul class="profile__others" data-reveal>
+                {others.map((o) => (
+                    <li><a href={memberPath(o)}><span>{o.name}</span><span class="mono">{o.role}</span></a></li>
+                ))}
+            </ul>
+        </div>
+    </div>
+</section>
+
+<Cta>
+    <Fragment slot="title">Construyamos algo <em>juntos.</em></Fragment>
+</Cta>
+</Base>

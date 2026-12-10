@@ -6,6 +6,7 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { coverOf, projectEntries } from '../../data/projects';
 import { serviceEntries } from '../../data/services';
+import { team } from '../../data/team';
 import { getPosts } from '../../lib/blog';
 import { renderOg, type OgCard } from '../../lib/og';
 
@@ -29,6 +30,7 @@ export const getStaticPaths = (async () => {
         }],
         ['nosotros', { title: 'Tecnología con criterio de negocio', kicker: 'Nosotros' }],
         ['contacto', { title: 'Hablemos de tu proyecto', kicker: 'Contacto' }],
+        ...team.map((m): [string, OgCard] => [`equipo/${m.slug}`, { title: m.name, kicker: `Equipo · ${m.role}` }]),
     ];
 
     const posts = await getPosts();

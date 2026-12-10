@@ -7,9 +7,9 @@ import CornerArrow from '../../components/CornerArrow.astro';
 import PageHero from '../../components/PageHero.astro';
 import { site } from '../../config';
 import { services } from '../../data/services';
-import { team } from '../../data/team';
+import { memberPath, team } from '../../data/team';
 import { formatDate, getPosts, isoDate, readingTime, type Post } from '../../lib/blog';
-import { orgId, type PageMeta } from '../../lib/seo';
+import { orgId, personId, schemaPerson, type PageMeta } from '../../lib/seo';
 import { absUrl } from '../../lib/urls';
 
 export const getStaticPaths = (async () => {
@@ -51,11 +51,9 @@ const page: PageMeta = {
         dateModified: isoDate(d.updatedDate ?? d.pubDate),
         inLanguage: 'es-PE',
         ...(d.tags.length ? { keywords: d.tags.join(', ') } : {}),
-        author: author
-            ? { '@type': 'Person', name: author.name, jobTitle: author.role, ...(author.github ? { sameAs: [author.github] } : {}) }
-            : { '@id': orgId },
+        author: author ? { '@id': personId(author) } : { '@id': orgId },
         publisher: { '@id': orgId },
-    }],
+    }, ...(author ? [schemaPerson(author)] : [])],
 };
 ---
 <Base page={page}>
@@ -69,7 +67,7 @@ const page: PageMeta = {
             <time datetime={isoDate(d.pubDate)}>{formatDate(d.pubDate)}</time>
             {d.updatedDate && <span> · Actualizado el <time datetime={isoDate(d.updatedDate)}>{formatDate(d.updatedDate)}</time></span>}
             <span aria-hidden="true"> / </span>{readingTime(post)} min de lectura
-            <span aria-hidden="true"> / </span>{author ? author.name : `Equipo ${site.name}`}
+            <span aria-hidden="true"> / </span>{author ? <a class="link" href={memberPath(author)} rel="author">{author.name}</a> : `Equipo ${site.name}`}
             {d.draft && <span class="post-row__draft">Borrador: no se publica</span>}
         </p>
         <article class="article">

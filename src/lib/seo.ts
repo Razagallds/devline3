@@ -11,6 +11,7 @@
  *   noindex      true en páginas que no deben indexarse (opcional)
  */
 import { site } from '../config';
+import { memberPath, memberSameAs, team, type Member } from '../data/team';
 import { absUrl } from './urls';
 
 export type JsonLd = Record<string, unknown>;
@@ -72,6 +73,29 @@ export function schemaOrganization(): JsonLd {
             availableLanguage: ['es'],
         },
         sameAs: Object.values(site.social),
+        employee: team.map((m) => ({ '@id': personId(m) })),
+    };
+}
+
+/** @id de una persona del equipo: su nodo completo está en /equipo/{slug}. */
+export const personId = (m: Member): string => `${absUrl(memberPath(m))}#person`;
+
+/** Nodo Person de un miembro del equipo (perfiles, /nosotros y autores del blog). */
+export function schemaPerson(m: Member): JsonLd {
+    const sameAs = memberSameAs(m);
+    return {
+        '@type': 'Person',
+        '@id': personId(m),
+        name: m.name,
+        alternateName: m.short,
+        jobTitle: m.role,
+        description: m.bio[0],
+        url: absUrl(memberPath(m)),
+        image: absUrl(`/assets/img/team/${m.photo}-800.webp`),
+        worksFor: { '@id': orgId },
+        knowsAbout: m.skills,
+        address: { '@type': 'PostalAddress', addressLocality: site.city, addressCountry: site.country },
+        ...(sameAs.length ? { sameAs } : {}),
     };
 }
 

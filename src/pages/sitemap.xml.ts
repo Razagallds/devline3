@@ -2,6 +2,7 @@
 import type { APIRoute } from 'astro';
 import { projectEntries } from '../data/projects';
 import { serviceEntries } from '../data/services';
+import { memberPath, team } from '../data/team';
 import { getPosts, isoDate } from '../lib/blog';
 import { absUrl } from '../lib/urls';
 
@@ -15,6 +16,7 @@ export const GET: APIRoute = async () => {
         ['/nova-pos', '0.8'],
         ['/nosotros', '0.6'],
         ['/contacto', '0.7'],
+        ...team.map((m): [string, string] => [memberPath(m), '0.5']),
         ...serviceEntries.map(([slug]): [string, string] => [`/servicios/${slug}`, '0.8']),
         ...projectEntries.filter(([, p]) => !p.page).map(([slug]): [string, string] => [`/portafolio/${slug}`, '0.7']),
         ...(posts.length ? [['/blog', '0.6'] as [string, string]] : []),

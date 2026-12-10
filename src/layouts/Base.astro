@@ -153,6 +153,23 @@ const year = new Date().getFullYear();
                     <span class="brand__word">Dev<span>Line</span></span>
                 </a>
                 <p>Desarrollo de software a medida para empresas en Perú y Latinoamérica.</p>
+                <ul class="site-footer__social">
+                    <li>
+                        <a href={site.whatsapp} target="_blank" rel="noopener" aria-label="WhatsApp">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.17-1.24-6.16-3.48-8.4ZM17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35"/></svg>
+                        </a>
+                    </li>
+                    <li>
+                        <a href={site.social.facebook} target="_blank" rel="noopener" aria-label="Facebook">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5h2.53l.38-2.94H13.5V8.69c0-.85.24-1.43 1.46-1.43h1.56V4.63a20.9 20.9 0 0 0-2.27-.12c-2.25 0-3.79 1.37-3.79 3.89v2.17H7.92v2.94h2.54V21h3.04Z"/></svg>
+                        </a>
+                    </li>
+                    <li>
+                        <a href={`mailto:${site.email}`} aria-label="Correo">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>
+                        </a>
+                    </li>
+                </ul>
             </div>
 
             <nav class="site-footer__col" aria-label="Servicios">
@@ -175,22 +192,26 @@ const year = new Date().getFullYear();
 
             <div class="site-footer__col">
                 <h2 class="eyebrow-sm">Contacto</h2>
-                <ul>
-                    <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
-                    <li><a href={site.whatsapp} rel="noopener" target="_blank">{site.phone}</a></li>
-                    <li><a href={site.social.facebook} rel="noopener" target="_blank">Facebook</a></li>
-                    <li><span>{site.city}, {site.countryName}</span></li>
-                </ul>
+                <dl class="site-footer__contact">
+                    <div><dt>Correo</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd></div>
+                    <div><dt>WhatsApp</dt><dd><a href={site.whatsapp} rel="noopener" target="_blank">{site.phone}</a></dd></div>
+                    <div><dt>Ubicación</dt><dd>{site.city}, {site.countryName}</dd></div>
+                </dl>
             </div>
         </div>
 
-        <div class="site-footer__word" aria-hidden="true">DevLine</div>
-
         <div class="site-footer__bottom">
             <span>© {year} DevLine. Todos los derechos reservados.</span>
-            <span class="mono">Hecho en Perú</span>
+            <span class="site-footer__meta">
+                <span class="mono">Hecho en Perú</span>
+                <a class="site-footer__top-link mono" href="#">
+                    Volver arriba
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.7V3.3M4 7.3l4-4 4 4"/></svg>
+                </a>
+            </span>
         </div>
     </div>
+    <div class="site-footer__word" aria-hidden="true">DevLine</div>
 </footer>
 
 <a class="wa-float" href={site.whatsapp} target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">

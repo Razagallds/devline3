@@ -17,7 +17,8 @@
     { "source": "/nosotros.html", "destination": "/nosotros", "permanent": true },
     { "source": "/contacto.html", "destination": "/contacto", "permanent": true },
     { "source": "/nova-pos.html", "destination": "/nova-pos", "permanent": true },
-    { "source": "/portafolio/nova-pos", "destination": "/nova-pos", "permanent": true }
+    { "source": "/portafolio/nova-pos", "destination": "/nova-pos", "permanent": true },
+    { "source": "/equipo", "destination": "/nosotros", "permanent": false }
   ],
   "headers": [
     {
