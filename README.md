@@ -74,6 +74,10 @@ Ver `.env.example` para la lista completa de variables.
 `--accent` (texto y detalles) en los dos bloques, el claro (`:root`) y el oscuro (`:root[data-theme="dark"]`),
 y el `fill` de `public/favicon.svg`. Todos los colores son variables: no escribas colores sueltos en los estilos.
 
+**Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s y luego un ambiente
+en bucle (brazos, chispa, estrellas, partículas) que se pausa fuera de pantalla. Con "reducir movimiento" o si el
+script no carga, `main.ts` muestra el hero con la entrada simple de CSS. Los tiempos están en la línea de tiempo `intro`.
+
 **Modo claro / oscuro:** el botón sol/luna de la cabecera cambia `<html data-theme>`. La elección se guarda en
 `localStorage` (`devline-theme`); sin elección, el sitio sigue al sistema. Un script en línea de `Base.astro`
 lo aplica antes de pintar (sin parpadeo) y `src/scripts/theme.ts` maneja el botón y avisa con el evento

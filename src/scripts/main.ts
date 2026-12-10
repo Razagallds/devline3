@@ -51,8 +51,13 @@ const hero = document.querySelector<HTMLElement>('[data-hero]');
 if (hero) {
     // Doble rAF: garantiza que el estado inicial se pinte antes de animar
     const start = () => hero.classList.add('is-ready');
-    requestAnimationFrame(() => requestAnimationFrame(start));
-    setTimeout(start, 250); // respaldo si rAF está pausado (pestañas en segundo plano, iframes)
+    if (hero.hasAttribute('data-hero-motion') && !reduceMotion) {
+        // La portada tiene su propia animación (hero-motion.ts, con GSAP). Respaldo por si no carga.
+        setTimeout(() => { if (!hero.classList.contains('is-gsap')) start(); }, 1200);
+    } else {
+        requestAnimationFrame(() => requestAnimationFrame(start));
+        setTimeout(start, 250); // respaldo si rAF está pausado (pestañas en segundo plano, iframes)
+    }
 }
 
 /* ---------- Aparición al hacer scroll ---------- */
