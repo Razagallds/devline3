@@ -37,7 +37,7 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
 <Base page={page}>
 
 <!-- ============================== HERO ============================== -->
-<section class="hero" aria-labelledby="hero-title" data-hero>
+<section class="hero" aria-labelledby="hero-title" data-hero data-hero-motion>
     <svg class="hero__orbits" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-parallax="-1">
         <ellipse class="draw" pathLength="1" cx="720" cy="590" rx="560" ry="140" transform="rotate(-10 720 590)" />
         <ellipse class="draw draw--soft" pathLength="1" cx="710" cy="610" rx="520" ry="118" transform="rotate(8 710 610)" />
@@ -57,8 +57,8 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
         <p class="eyebrow" data-anim style="--d: .1s"><span>Diseño &nbsp;·&nbsp; Desarrollo &nbsp;·&nbsp; Soporte</span></p>
 
         <h1 class="hero__title" id="hero-title">
-            <span class="line"><span data-anim="up" style="--d: .25s">Convertimos ideas</span></span>
-            <span class="line"><span data-anim="up" style="--d: .4s">en <em>software.</em></span></span>
+            <span class="line"><span data-anim="up" style="--d: .25s"><span class="w">Convertimos</span> <span class="w">ideas</span></span></span>
+            <span class="line"><span data-anim="up" style="--d: .4s"><span class="w">en</span> <span class="w"><em>software.</em></span></span></span>
         </h1>
 
         <p class="hero__lead" data-anim style="--d: .6s">
@@ -95,7 +95,7 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
                      srcset="/assets/img/hero/human-534.webp 534w, /assets/img/hero/human-970.webp 970w"
                      sizes="(min-width: 600px) 56vw, 80vw" width="970" height="600" alt="" data-parallax="-1">
             </div>
-            <div class="hero__spark-anchor" data-parallax="spark"><div class="hero__spark" data-anim="spark" style="--d: 1.45s"></div></div>
+            <div class="hero__spark-anchor" data-parallax="spark"><div class="hero__pulse"></div><div class="hero__spark" data-anim="spark" style="--d: 1.45s"></div></div>
         </div>
     </div>
 
@@ -249,5 +249,6 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
 </Base>
 
 <script>
+    import '../scripts/hero-motion';
     import '../scripts/process';
 </script>
