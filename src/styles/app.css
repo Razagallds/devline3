@@ -868,6 +868,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .feature h3 { font-size: 19px; font-weight: 700; letter-spacing: -0.025em; margin: 32px 0 14px; }
 .feature ul { display: grid; gap: 6px; font-size: 14.5px; color: var(--muted); }
 .feature .mono { color: var(--accent); }
+.rubro h3 { margin-bottom: 4px; }
+.rubro__examples { margin-bottom: 16px; font-size: 13.5px; color: var(--muted); }
+.rubro ul li { position: relative; padding-left: 16px; color: var(--ink-2); }
+.rubro ul li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 1px; background: var(--accent); }
+.rubro-note { margin-top: 32px; color: var(--muted); }
 
 .pricing { display: grid; gap: 20px; }
 @media (min-width: 1000px) { .pricing { grid-template-columns: repeat(3, 1fr); } }

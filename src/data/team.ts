@@ -23,7 +23,7 @@ export interface Member {
 export const team: Member[] = [
     {
         slug: 'leandro-pando',
-        name: 'Leandro M. Pando Quinde',
+        name: 'Leandro Pando Quinde',
         short: 'Leandro Pando',
         role: 'Desarrollador Full Stack',
         photo: 'leandro',

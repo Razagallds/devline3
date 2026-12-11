@@ -7,6 +7,7 @@ import PageHero from '../components/PageHero.astro';
 import ShotTheme from '../components/ShotTheme.astro';
 import { orgId, type PageMeta } from '../lib/seo';
 import { demoRubros } from '../data/demo';
+import { rubros } from '../data/rubros';
 import { absUrl, bookingLink, pad2, waLink } from '../lib/urls';
 
 interface Plan {
@@ -39,24 +40,26 @@ const features: [name: string, items: string[]][] = [
     ['Equipos', ['PC, tablet o celular, desde el navegador', 'Ticketeras térmicas de 80 mm', 'Lectores de código de barras', 'Funciona sin internet, en la red del local']],
 ];
 
+// Los planes van por tamaño del negocio, no por rubro: todos traen los módulos del rubro
+// (ver src/data/rubros.ts). Mesas, comandas y cocina se incluyen desde el plan Negocio.
 const plans: Plan[] = [
     {
-        name: 'Bodega', price: 49, per: 'por local', extraBranchDiscount: 0.3,
-        desc: 'Todo para vender en mostrador, sin facturación electrónica.',
-        items: ['Usuarios ilimitados', 'Ventas, inventario y reportes', 'Clientes y sesiones de caja', 'Configuración de ticketera', 'Soporte por correo'],
-        ideal: 'Bodegas, minimarkets, food trucks y tiendas de barrio.',
+        name: 'Emprendedor', price: 49, per: 'por local', extraBranchDiscount: 0.3,
+        desc: 'Para vender en mostrador, sin facturación electrónica.',
+        items: ['Usuarios ilimitados', 'Módulos de tu rubro', 'Ventas, inventario y reportes', 'Clientes y sesiones de caja', 'Configuración de ticketera', 'Soporte por correo'],
+        ideal: 'Negocios que empiezan: bodegas, tiendas de barrio y food trucks.',
     },
     {
-        name: 'Restaurante', price: 89, per: 'por local', extraBranchDiscount: 0.3, featured: true,
-        desc: 'Mesas, mozos y cocina, con facturación SUNAT incluida.',
-        items: ['Todo lo del plan Bodega', 'Mesas, comandas y pantalla de cocina', 'Vista de mozo en tablet: hasta 3 mozos', 'Boletas, facturas y notas de crédito', 'Envío automático a SUNAT + CDR', 'Consulta RUC/DNI integrada', 'Soporte prioritario por WhatsApp'],
-        ideal: 'Restaurantes, pollerías, cevicherías y cafeterías con mesas.',
+        name: 'Negocio', price: 89, per: 'por local', extraBranchDiscount: 0.3, featured: true,
+        desc: 'Facturación SUNAT incluida, para cualquier rubro.',
+        items: ['Todo lo del plan Emprendedor', 'Boletas, facturas y notas de crédito', 'Envío automático a SUNAT + CDR', 'Consulta RUC/DNI integrada', 'Restaurantes: mesas, comandas, cocina y hasta 3 mozos', 'Soporte prioritario por WhatsApp'],
+        ideal: 'Restaurantes, cafeterías, ferreterías, boticas, mayoristas y tiendas que emiten comprobantes.',
     },
     {
         name: 'Pro', price: 149, per: 'hasta 3 sucursales',
-        desc: 'Para cadenas: varias sucursales en un solo sistema.',
-        items: ['Todo lo del plan Restaurante', 'Hasta 3 sucursales incluidas', 'Mozos ilimitados', 'Stock, cajas y series por sucursal, con traslados', 'Reportes de todas las sucursales juntas', 'Exportación a Excel', 'Asesoría técnica mensual'],
-        ideal: 'Cadenas de restaurantes y negocios con varios locales.',
+        desc: 'Varias sucursales en un solo sistema.',
+        items: ['Todo lo del plan Negocio', 'Hasta 3 sucursales incluidas', 'Mozos ilimitados', 'Stock, cajas y series por sucursal, con traslados', 'Reportes de todas las sucursales juntas', 'Exportación a Excel', 'Asesoría técnica mensual'],
+        ideal: 'Cadenas y negocios con varios locales, de cualquier rubro.',
     },
 ];
 
@@ -169,7 +172,7 @@ const page: PageMeta = {
         <header class="section-head" data-reveal>
             <p class="section-head__index mono">01 <span>/</span> Funciones</p>
             <h2 class="section-head__title">Todo lo que tu negocio necesita para vender.</h2>
-            <p class="section-head__lead">Diseñado para restaurantes, cafeterías, minimarkets, boutiques y ferreterías. Fácil de usar desde el primer día.</p>
+            <p class="section-head__lead">Lo esencial para cualquier negocio, más los módulos propios de tu rubro. Fácil de usar desde el primer día.</p>
         </header>
         <div class="feature-grid">
             {features.map(([name, items], i) => (
@@ -183,10 +186,31 @@ const page: PageMeta = {
     </div>
 </section>
 
+<section class="section section--tint" id="rubros" aria-labelledby="rubros-title">
+    <div class="container">
+        <header class="section-head" data-reveal>
+            <p class="section-head__index mono">02 <span>/</span> Por rubro</p>
+            <h2 class="section-head__title" id="rubros-title">Se adapta a tu tipo de negocio.</h2>
+            <p class="section-head__lead">Al crear tu cuenta eliges tu rubro y Nova POS activa los módulos que necesitas, sin pantallas de más. Un restaurante trabaja con mesas y cocina; una botica controla vencimientos y recetas.</p>
+        </header>
+        <div class="feature-grid rubro-grid">
+            {rubros.map((r, i) => (
+                <div class="feature rubro" data-reveal style={`--i: ${i % 4}`}>
+                    <span class="mono">{pad2(i + 1)}</span>
+                    <h3>{r.name}</h3>
+                    <p class="rubro__examples">{r.examples}</p>
+                    <ul>{r.items.map((it) => <li>{it}</li>)}</ul>
+                </div>
+            ))}
+        </div>
+        <p class="rubro-note" data-reveal>¿Tu rubro no está en la lista? Elegimos contigo los módulos que necesitas. <a class="link" href="#demo-gratis" data-track="Nova POS" data-accion="rubro no listado">Pide tu demo gratis</a></p>
+    </div>
+</section>
+
 <section class="section demo" id="demo" aria-labelledby="demo-title">
     <div class="container">
         <header class="section-head" data-reveal>
-            <p class="section-head__index mono">02 <span>/</span> Demo</p>
+            <p class="section-head__index mono">03 <span>/</span> Demo</p>
             <h2 class="section-head__title" id="demo-title">Mira una venta de principio a fin.</h2>
             <p class="section-head__lead">Grabación real de Nova POS con datos de prueba: se agregan cinco platos, se cobra en efectivo y el sistema calcula el IGV y el vuelto. Después, la caja del turno y el tablero de ventas.</p>
         </header>
@@ -208,7 +232,7 @@ const page: PageMeta = {
 <section class="tour" id="recorrido" aria-labelledby="tour-title" data-tour>
     <div class="container">
         <header class="section-head" data-reveal>
-            <p class="section-head__index mono">03 <span>/</span> Recorrido</p>
+            <p class="section-head__index mono">04 <span>/</span> Recorrido</p>
             <h2 class="section-head__title" id="tour-title">Así se ve un día con Nova POS.</h2>
             <p class="section-head__lead">De la primera venta al cierre de caja, todo en la misma aplicación.</p>
         </header>
@@ -244,9 +268,9 @@ const page: PageMeta = {
 <section class="section section--tint" id="planes" data-lugar="planes">
     <div class="container">
         <header class="section-head" data-reveal>
-            <p class="section-head__index mono">04 <span>/</span> Planes</p>
+            <p class="section-head__index mono">05 <span>/</span> Planes</p>
             <h2 class="section-head__title">Precios claros, sin letra pequeña.</h2>
-            <p class="section-head__lead">Pago mensual en soles, IGV incluido. Todos los planes incluyen la configuración de tu ticketera.</p>
+            <p class="section-head__lead">Pago mensual en soles, IGV incluido. Elige según el tamaño de tu negocio: todos los planes se adaptan a tu rubro.</p>
         </header>
         <div class="pricing">
             {plans.map((pl, i) => (
@@ -270,7 +294,7 @@ const page: PageMeta = {
             ))}
         </div>
         <div class="pricing-note" data-reveal>
-            <p>Sucursal adicional en Bodega o Restaurante: 30% de descuento sobre el precio del plan.</p>
+            <p>Sucursal adicional en Emprendedor o Negocio: 30% de descuento sobre el precio del plan.</p>
             <p>Descuento por pago anticipado: 5% por 3 meses, 10% por 6 meses y 15% por 12 meses.</p>
             <p>¿Aún no te decides? <a class="link" href="#demo-gratis" data-track="Nova POS" data-accion="ir a demo gratis">Pruébalo gratis antes de elegir un plan.</a></p>
         </div>
@@ -281,7 +305,7 @@ const page: PageMeta = {
     <div class="container contact">
         <div data-reveal>
             <header class="section-head section-head--stack">
-                <p class="section-head__index mono">05 <span>/</span> Demo gratis</p>
+                <p class="section-head__index mono">06 <span>/</span> Demo gratis</p>
                 <h2 class="section-head__title" id="demo-gratis-title">Pruébalo gratis en tu negocio.</h2>
                 <p class="section-head__lead">Te creamos una cuenta de prueba de Nova POS para que la uses como si ya fuera tuya. Sin costo y sin compromiso.</p>
             </header>
