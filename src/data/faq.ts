@@ -7,7 +7,7 @@ export interface Faq {
 export const faq: Faq[] = [
     {
         q: '¿Cuánto cuesta desarrollar un sistema o una página web?',
-        a: 'Depende del alcance: número de módulos, integraciones y nivel de diseño. Después de una primera reunión te enviamos una propuesta con el alcance, el cronograma y el costo cerrado, sin sorpresas.',
+        a: 'Depende del alcance: número de módulos, integraciones y nivel de diseño. Como referencia, una landing page parte desde S/ 690, una web corporativa desde S/ 1,190, una tienda virtual desde S/ 1,990, un sistema a medida desde S/ 5,000 y una app móvil desde S/ 15,000. Después de una primera reunión te enviamos una propuesta con el alcance, el cronograma y el costo cerrado, sin sorpresas.',
     },
     {
         q: '¿Cuánto tiempo toma un proyecto?',

@@ -14,3 +14,6 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Capturas locales de revisión (no se suben)
+capturas-cambios/

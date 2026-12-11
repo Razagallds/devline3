@@ -6,16 +6,27 @@ import NovaShot from '../components/NovaShot.astro';
 import PageHero from '../components/PageHero.astro';
 import ShotTheme from '../components/ShotTheme.astro';
 import { orgId, type PageMeta } from '../lib/seo';
-import { absUrl, pad2, waLink } from '../lib/urls';
+import { demoRubros } from '../data/demo';
+import { absUrl, bookingLink, pad2, waLink } from '../lib/urls';
 
 interface Plan {
     name: string;
+    /** Precio mensual en soles, IGV incluido. */
     price: number;
+    /** Qué cubre el precio: "por local" o lo que incluye (Pro: hasta 3 sucursales). */
+    per: string;
     desc: string;
     items: string[];
     ideal: string;
+    /** La sucursal adicional cuesta el precio del plan con este descuento (0.3 = 30%). */
+    extraBranchDiscount?: number;
     featured?: boolean;
 }
+
+/** S/ con dos decimales solo si hacen falta: 49 -> "49", 34.3 -> "34.30". */
+const soles = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const extraBranch = (pl: Plan): number | null =>
+    pl.extraBranchDiscount ? Math.round(pl.price * (1 - pl.extraBranchDiscount) * 100) / 100 : null;
 
 const features: [name: string, items: string[]][] = [
     ['Punto de venta', ['Búsqueda rápida de productos', 'Múltiples métodos de pago', 'Cálculo automático de IGV', 'Cotizaciones']],
@@ -30,22 +41,22 @@ const features: [name: string, items: string[]][] = [
 
 const plans: Plan[] = [
     {
-        name: 'Standard', price: 45,
-        desc: 'Funcionalidad completa, sin facturación electrónica.',
-        items: ['1 dispositivo, usuarios ilimitados', 'Ventas, inventario y reportes', 'Clientes y sesiones de caja', 'Configuración de ticketera', 'Soporte por correo'],
-        ideal: 'Food trucks, cafeterías pequeñas y tiendas de barrio.',
+        name: 'Bodega', price: 49, per: 'por local', extraBranchDiscount: 0.3,
+        desc: 'Todo para vender en mostrador, sin facturación electrónica.',
+        items: ['Usuarios ilimitados', 'Ventas, inventario y reportes', 'Clientes y sesiones de caja', 'Configuración de ticketera', 'Soporte por correo'],
+        ideal: 'Bodegas, minimarkets, food trucks y tiendas de barrio.',
     },
     {
-        name: 'Plus', price: 75, featured: true,
-        desc: 'Todo el sistema con facturación SUNAT incluida.',
-        items: ['Todo lo del plan Standard', 'Boletas, facturas y notas de crédito', 'Envío automático a SUNAT + CDR', 'Consulta RUC/DNI integrada', 'Soporte prioritario por WhatsApp'],
-        ideal: 'Restaurantes, pollerías, boutiques y ferreterías.',
+        name: 'Restaurante', price: 89, per: 'por local', extraBranchDiscount: 0.3, featured: true,
+        desc: 'Mesas, mozos y cocina, con facturación SUNAT incluida.',
+        items: ['Todo lo del plan Bodega', 'Mesas, comandas y pantalla de cocina', 'Vista de mozo en tablet: hasta 3 mozos', 'Boletas, facturas y notas de crédito', 'Envío automático a SUNAT + CDR', 'Consulta RUC/DNI integrada', 'Soporte prioritario por WhatsApp'],
+        ideal: 'Restaurantes, pollerías, cevicherías y cafeterías con mesas.',
     },
     {
-        name: 'Pro', price: 85,
-        desc: 'Máxima potencia, con API para integraciones.',
-        items: ['Todo lo del plan Plus', 'API de consultas y webhooks', 'Integración con sistemas externos', 'Reportes avanzados exportables', 'Asesoría técnica mensual'],
-        ideal: 'Cadenas, e-commerce y empresas con sistemas propios.',
+        name: 'Pro', price: 149, per: 'hasta 3 sucursales',
+        desc: 'Para cadenas: varias sucursales en un solo sistema.',
+        items: ['Todo lo del plan Restaurante', 'Hasta 3 sucursales incluidas', 'Mozos ilimitados', 'Stock, cajas y series por sucursal, con traslados', 'Reportes de todas las sucursales juntas', 'Exportación a Excel', 'Asesoría técnica mensual'],
+        ideal: 'Cadenas de restaurantes y negocios con varios locales.',
     },
 ];
 
@@ -68,9 +79,24 @@ const tour: { n: number; kicker: string; title: string; text: string; bar: strin
     },
 ];
 
+// Demo gratis: así se entregan las cuentas demo desde el panel de Nova POS (NovaPos-Web: docs/saas/membresias.md,
+// "Cuentas demo para clientes"). Si cambia cómo funcionan allá, actualiza estos textos.
+const demoSteps: [title: string, text: string][] = [
+    ['Déjanos tus datos', 'Cuéntanos tu rubro y cómo contactarte. Te escribimos por WhatsApp en menos de 24 horas hábiles para coordinar.'],
+    ['Te lo mostramos en 20 minutos', 'Por videollamada te enseñamos una venta, el cierre de caja y los reportes, y resolvemos tus dudas.'],
+    ['Lo pruebas tú mismo', 'Te enviamos el acceso a tu propia cuenta demo, lista con productos de ejemplo de tu rubro y mesas si tienes salón. La usas con tu equipo durante 7, 14 o 30 días.'],
+];
+const demoDetails = [
+    'Funciona desde el navegador: PC, tablet o celular. No instalas nada.',
+    'Hasta 5 usuarios, para que la prueben tu cajero, tus mozos o tu cocina.',
+    'Emite boletas y facturas de prueba en el entorno de pruebas de SUNAT: no tienen valor tributario.',
+    'No necesitas tu RUC ni tu certificado digital para probarlo.',
+    'Al terminar, la demo queda solo para consulta. Si contratas, tu cuenta real empieza limpia, sin ventas de prueba.',
+];
+
 const page: PageMeta = {
     title: 'Nova POS: punto de venta con facturación SUNAT',
-    description: 'Nova POS es el sistema de punto de venta para negocios peruanos: facturación electrónica SUNAT, inventario, control de caja y reportes. Desde S/ 45 al mes.',
+    description: 'Nova POS es el sistema de punto de venta para negocios peruanos: facturación electrónica SUNAT, inventario, control de caja y reportes. Desde S/ 49 al mes por local.',
     path: '/nova-pos',
     breadcrumbs: [['Nova POS', '/nova-pos']],
     schema: [{
@@ -85,6 +111,7 @@ const page: PageMeta = {
         offers: plans.map((pl) => ({
             '@type': 'Offer',
             name: `Plan ${pl.name}`,
+            description: `${pl.desc} Precio mensual ${pl.per}, IGV incluido.`,
             price: String(pl.price),
             priceCurrency: 'PEN',
             priceSpecification: {
@@ -92,6 +119,7 @@ const page: PageMeta = {
                 price: String(pl.price),
                 priceCurrency: 'PEN',
                 unitCode: 'MON',
+                valueAddedTaxIncluded: true,
             },
         })),
     }, {
@@ -123,7 +151,7 @@ const page: PageMeta = {
 >
     <Fragment slot="title">El punto de venta hecho para <em>negocios peruanos.</em></Fragment>
     <a class="btn btn--primary" href="#planes"><span>Ver planes</span><BtnArrow /></a>
-    <a class="btn btn--ghost" href={waLink('Hola, quiero información sobre Nova POS')} target="_blank" rel="noopener"><span>Solicitar demostración</span></a>
+    <a class="btn btn--ghost" href="#demo-gratis" data-track="Nova POS" data-accion="ir a demo gratis" data-lugar="hero"><span>Pedir demo gratis</span></a>
 </PageHero>
 
 <section class="section" style="padding-top: clamp(40px, 5vw, 72px)">
@@ -213,37 +241,124 @@ const page: PageMeta = {
     </div>
 </section>
 
-<section class="section section--tint" id="planes">
+<section class="section section--tint" id="planes" data-lugar="planes">
     <div class="container">
         <header class="section-head" data-reveal>
             <p class="section-head__index mono">04 <span>/</span> Planes</p>
             <h2 class="section-head__title">Precios claros, sin letra pequeña.</h2>
-            <p class="section-head__lead">Pago mensual en soles. Todos los planes incluyen la configuración de tu ticketera.</p>
+            <p class="section-head__lead">Pago mensual en soles, IGV incluido. Todos los planes incluyen la configuración de tu ticketera.</p>
         </header>
         <div class="pricing">
             {plans.map((pl, i) => (
                 <article class:list={['plan', pl.featured && 'plan--featured']} data-reveal style={`--i: ${i}`}>
-                    {pl.featured && <span class="plan__badge mono">Más elegido</span>}
+                    {pl.featured && <span class="plan__badge mono">Recomendado</span>}
                     <h3 class="plan__name mono">Plan {pl.name}</h3>
-                    <p class="plan__price">S/ {pl.price}<small>/ mes</small></p>
+                    <p class="plan__price">S/ {soles(pl.price)}<small>/ mes</small></p>
+                    <p class="plan__per mono">{pl.per} · IGV incluido</p>
                     <p class="plan__desc">{pl.desc}</p>
                     <ul class="check-list">
                         {pl.items.map((it) => <li>{it}</li>)}
                     </ul>
                     <p class="plan__ideal"><strong>Ideal para:</strong> {pl.ideal}</p>
+                    {extraBranch(pl) !== null && (
+                        <p class="plan__extra">Sucursal adicional: <strong>S/ {soles(extraBranch(pl)!)}</strong> al mes (30% de descuento).</p>
+                    )}
                     <a class:list={['btn', pl.featured ? 'btn--light' : 'btn--primary']}
                        href={waLink(`Hola, me interesa el plan ${pl.name} de Nova POS`)}
-                       target="_blank" rel="noopener"><span>Elegir {pl.name}</span></a>
+                       target="_blank" rel="noopener" data-track="Nova POS" data-accion={`elegir plan ${pl.name}`}><span>Elegir {pl.name}</span></a>
                 </article>
             ))}
         </div>
         <div class="pricing-note" data-reveal>
+            <p>Sucursal adicional en Bodega o Restaurante: 30% de descuento sobre el precio del plan.</p>
             <p>Descuento por pago anticipado: 5% por 3 meses, 10% por 6 meses y 15% por 12 meses.</p>
+            <p>¿Aún no te decides? <a class="link" href="#demo-gratis" data-track="Nova POS" data-accion="ir a demo gratis">Pruébalo gratis antes de elegir un plan.</a></p>
         </div>
     </div>
 </section>
 
-<Cta text="Escríbenos y te mostramos cómo funciona Nova POS con los productos de tu negocio.">
+<section class="section demo-free" id="demo-gratis" aria-labelledby="demo-gratis-title" data-lugar="demo-gratis">
+    <div class="container contact">
+        <div data-reveal>
+            <header class="section-head section-head--stack">
+                <p class="section-head__index mono">05 <span>/</span> Demo gratis</p>
+                <h2 class="section-head__title" id="demo-gratis-title">Pruébalo gratis en tu negocio.</h2>
+                <p class="section-head__lead">Te creamos una cuenta de prueba de Nova POS para que la uses como si ya fuera tuya. Sin costo y sin compromiso.</p>
+            </header>
+
+            <ol class="numbered demo-free__steps">
+                {demoSteps.map(([title, text]) => <li><div><strong>{title}</strong><p>{text}</p></div></li>)}
+            </ol>
+
+            <ul class="check-list demo-free__details">
+                {demoDetails.map((d) => <li>{d}</li>)}
+            </ul>
+        </div>
+
+        <form class="form" action="/api/contacto" method="post" data-contact-form data-reveal novalidate>
+            <h3 class="demo-free__form-title">Solicita tu demo</h3>
+            <input type="hidden" name="tipo" value="nova-pos-demo">
+            <div class="form__grid">
+                <div class="field">
+                    <label class="mono" for="d-nombre">Nombre</label>
+                    <input id="d-nombre" name="nombre" type="text" autocomplete="name" required maxlength="100">
+                </div>
+                <div class="field">
+                    <label class="mono" for="d-telefono">WhatsApp</label>
+                    <input id="d-telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30"
+                           placeholder="9XX XXX XXX">
+                </div>
+                <div class="field">
+                    <label class="mono" for="d-email">Correo</label>
+                    <input id="d-email" name="email" type="email" autocomplete="email" required maxlength="150">
+                </div>
+                <div class="field">
+                    <label class="mono" for="d-empresa">Negocio <span class="opt">(opcional)</span></label>
+                    <input id="d-empresa" name="empresa" type="text" autocomplete="organization" maxlength="120">
+                </div>
+                <div class="field field--full">
+                    <label class="mono" for="d-rubro">Rubro</label>
+                    <select id="d-rubro" name="rubro" required>
+                        <option value="" disabled selected>Selecciona tu rubro</option>
+                        {Object.entries(demoRubros).map(([value, label]) => <option value={value}>{label}</option>)}
+                    </select>
+                </div>
+                <div class="field field--full">
+                    <label class="mono" for="d-mensaje">¿Qué te gustaría ver? <span class="opt">(opcional)</span></label>
+                    <textarea id="d-mensaje" name="mensaje" rows="3" maxlength="2000"
+                              placeholder="Por ejemplo: cuántas cajas tienes, si atiendes en mesas o si necesitas facturas."></textarea>
+                </div>
+            </div>
+
+            <!-- Campo trampa para bots: los humanos no lo ven -->
+            <div class="form__hp" aria-hidden="true">
+                <label for="d-web">No completar</label>
+                <input id="d-web" name="web" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <input type="hidden" name="t" value="">
+
+            <div class="form__foot">
+                <p class="form__legal">Usaremos tus datos solo para coordinar tu demo.</p>
+                <button class="btn btn--primary" type="submit">
+                    <span>Pedir mi demo gratis</span>
+                    <BtnArrow />
+                </button>
+            </div>
+
+            <p class="form__status" role="status" aria-live="polite" data-form-status hidden></p>
+            <p class="form__status form__status--ok form__notice" id="demo-enviado">Solicitud recibida. Te escribimos por WhatsApp para coordinar tu demo.</p>
+            <p class="form__status form__status--error form__notice" id="demo-no-enviado">No pudimos enviar tu solicitud. Revisa los datos o escríbenos por WhatsApp.</p>
+
+            <p class="demo-free__alt">
+                ¿Prefieres hablar directo?{' '}
+                <a class="link" href={bookingLink()} target="_blank" rel="noopener" data-track="Agendar llamada">Agenda una llamada de 20 min</a>
+                {' '}o{' '}<a class="link" href={waLink('Hola, quiero una demo gratis de Nova POS.')} target="_blank" rel="noopener">escríbenos por WhatsApp</a>.
+            </p>
+        </form>
+    </div>
+</section>
+
+<Cta text="Escríbenos, agenda una llamada de 20 minutos o pide tu cuenta demo gratis.">
     <Fragment slot="title">¿Quieres verlo <em>funcionando</em>?</Fragment>
 </Cta>
 </Base>

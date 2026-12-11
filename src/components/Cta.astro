@@ -3,7 +3,8 @@
  * Bloque de llamada a la acción al final de cada página.
  * El slot "title" reemplaza al título por defecto (admite <em>).
  */
-import { site } from '../config';
+import { bookingLink, waLink } from '../lib/urls';
+import { waTextFor } from '../lib/whatsapp';
 import BtnArrow from './BtnArrow.astro';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
 }
 const { text = 'Cuéntanos qué necesitas. Te respondemos en menos de 24 horas hábiles con los siguientes pasos.' } = Astro.props;
 ---
-<section class="cta" aria-labelledby="cta-title">
+<section class="cta" aria-labelledby="cta-title" data-lugar="cta">
     <svg class="cta__orbit" viewBox="0 0 1440 520" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <ellipse cx="720" cy="300" rx="640" ry="150" transform="rotate(-8 720 300)" />
         <ellipse cx="720" cy="300" rx="560" ry="110" transform="rotate(7 720 300)" />
@@ -26,8 +27,11 @@ const { text = 'Cuéntanos qué necesitas. Te respondemos en menos de 24 horas h
                 <span>Cotizar proyecto</span>
                 <BtnArrow />
             </a>
-            <a class="btn btn--outline-light" href={site.whatsapp} target="_blank" rel="noopener">
+            <a class="btn btn--outline-light" href={waLink(waTextFor(Astro.url.pathname))} target="_blank" rel="noopener">
                 <span>Escribir por WhatsApp</span>
+            </a>
+            <a class="btn btn--outline-light" href={bookingLink()} target="_blank" rel="noopener" data-track="Agendar llamada">
+                <span>Agendar llamada de 20 min</span>
             </a>
         </div>
     </div>

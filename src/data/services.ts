@@ -17,7 +17,12 @@ export interface Service {
     stack: string[];
     /** Slugs de proyectos relacionados (ver projects.ts). */
     projects: string[];
+    /** Precios referenciales "desde" en soles: [qué, monto]. Opcional; el primero es el que se muestra en la lista. */
+    prices?: [what: string, from: number][];
 }
+
+/** Monto en soles con separador de miles: 1190 -> "S/ 1,190". */
+export const formatSoles = (n: number): string => `S/ ${n.toLocaleString('en-US')}`;
 
 export const services = {
     'sistemas-a-medida': {
@@ -37,6 +42,7 @@ export const services = {
         ],
         stack: ['PHP / Laravel', 'Node.js', 'MySQL', 'PostgreSQL', 'Vue', 'React'],
         projects: ['nova-pos', 'ccessalud'],
+        prices: [['Sistema a medida', 5000]],
     },
     'desarrollo-web': {
         name: 'Desarrollo web',
@@ -55,6 +61,7 @@ export const services = {
         ],
         stack: ['HTML / CSS', 'JavaScript', 'PHP', 'WordPress', 'Next.js'],
         projects: ['lancaster', 'perlita', 'resiland'],
+        prices: [['Landing page', 690], ['Web corporativa', 1190], ['Tienda virtual', 1990]],
     },
     'aplicaciones-moviles': {
         name: 'Aplicaciones móviles',
@@ -72,6 +79,7 @@ export const services = {
         ],
         stack: ['Flutter', 'React Native', 'Firebase', 'REST APIs'],
         projects: ['ccessalud-app'],
+        prices: [['App iOS y Android', 15000]],
     },
     'software-de-escritorio': {
         name: 'Software de escritorio',

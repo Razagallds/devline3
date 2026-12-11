@@ -21,6 +21,13 @@ export const site = {
     countryName: 'Perú',
     city: 'Lima',
 
+    /**
+     * Enlace para agendar una llamada de 20 minutos (Cal.com, Calendly o Google Calendar).
+     * PENDIENTE: pega aquí el enlace cuando tengan la cuenta, p. ej. 'https://cal.com/devline/20min'.
+     * Mientras esté vacío, los botones de "Agendar llamada" abren WhatsApp con un mensaje para coordinarla.
+     */
+    booking: '' as string,
+
     social: {
         facebook: 'https://www.facebook.com/devline26',
     },

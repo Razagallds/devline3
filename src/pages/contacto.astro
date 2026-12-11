@@ -5,7 +5,8 @@ import PageHero from '../components/PageHero.astro';
 import { site } from '../config';
 import { serviceEntries } from '../data/services';
 import { orgId, type PageMeta } from '../lib/seo';
-import { absUrl } from '../lib/urls';
+import { absUrl, bookingLink, waLink } from '../lib/urls';
+import { waTextFor } from '../lib/whatsapp';
 
 const page: PageMeta = {
     title: 'Contacto: cotiza tu proyecto de software',
@@ -30,14 +31,18 @@ const page: PageMeta = {
 <section class="section">
     <div class="container contact">
         <div data-reveal>
-            <div class="contact-info">
+            <div class="contact-info" data-lugar="contacto">
                 <a href={`mailto:${site.email}`}>
                     <span class="mono">Correo</span>
                     <strong>{site.email}</strong>
                 </a>
-                <a href={site.whatsapp} target="_blank" rel="noopener">
+                <a href={waLink(waTextFor('/contacto'))} target="_blank" rel="noopener">
                     <span class="mono">WhatsApp</span>
                     <strong>{site.phone}</strong>
+                </a>
+                <a href={bookingLink()} target="_blank" rel="noopener" data-track="Agendar llamada">
+                    <span class="mono">Llamada de 20 minutos</span>
+                    <strong>Agenda una videollamada</strong>
                 </a>
                 <div>
                     <span class="mono">Ubicación</span>

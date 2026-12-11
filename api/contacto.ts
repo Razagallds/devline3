@@ -14,19 +14,28 @@
  */
 import { createHash } from 'node:crypto';
 import { site } from '../src/config.js';
+import { demoRubros } from '../src/data/demo.js';
 import { services } from '../src/data/services.js';
 
 const OK_MSG = 'Mensaje enviado. Te responderemos en menos de 24 horas hábiles.';
+const DEMO = 'nova-pos-demo';
+const OK_DEMO_MSG = 'Solicitud recibida. Te escribimos por WhatsApp en menos de 24 horas hábiles para coordinar tu demo.';
 const RATE_LIMIT = 5; // envíos por hora y por IP
 
 /** Tipos de proyecto válidos: slug => nombre visible. */
 const TIPOS: Record<string, string> = {
     ...Object.fromEntries(Object.entries(services).map(([slug, s]) => [slug, s.name])),
     'nova-pos': 'Nova POS',
+    [DEMO]: 'Demo gratis de Nova POS',
     otro: 'Otro',
 };
 
-function respond(ok: boolean, message: string, status: number, json: boolean): Response {
+/** Página a la que vuelve el navegador sin JavaScript (con #enviado o #no-enviado). */
+type Back = { path: string; prefix: string };
+const BACK_CONTACT: Back = { path: '/contacto', prefix: '' };
+const BACK_DEMO: Back = { path: '/nova-pos', prefix: 'demo-' };
+
+function respond(ok: boolean, message: string, status: number, json: boolean, back: Back = BACK_CONTACT): Response {
     if (json) {
         return Response.json(
             { success: ok, message },
@@ -35,7 +44,7 @@ function respond(ok: boolean, message: string, status: number, json: boolean): R
     }
     return new Response(null, {
         status: 303,
-        headers: { Location: `/contacto#${ok ? 'enviado' : 'no-enviado'}` },
+        headers: { Location: `${back.path}#${back.prefix}${ok ? 'enviado' : 'no-enviado'}` },
     });
 }
 
@@ -53,7 +62,7 @@ export async function POST(request: Request): Promise<Response> {
     try {
         data = await request.formData();
     } catch {
-        return respond(false, 'No pudimos leer el formulario.', 400, wantsJson);
+        return respond(false, 'No pudimos leer el formulario.', 400, wantsJson, BACK_CONTACT);
     }
 
     const field = (key: string, max: number) => String(data.get(key) ?? '').slice(0, max).trim();
@@ -64,24 +73,37 @@ export async function POST(request: Request): Promise<Response> {
     const empresa = oneLine(field('empresa', 120));
     const telefono = oneLine(field('telefono', 30));
     const tipo = oneLine(field('tipo', 40));
-    const mensaje = field('mensaje', 5000);
+    let mensaje = field('mensaje', 5000);
+
+    const isDemo = tipo === DEMO;
+    const back = isDemo ? BACK_DEMO : BACK_CONTACT;
+    const okMsg = isDemo ? OK_DEMO_MSG : OK_MSG;
+    const fail = (message: string, status: number) => respond(false, message, status, wantsJson, back);
 
     // --- Anti-spam: campo trampa y envíos demasiado rápidos (bots). Se responde "ok" sin enviar.
     const elapsed = Math.floor(Date.now() / 1000) - (Number(data.get('t')) || 0);
     if (field('web', 200) !== '' || elapsed < 3) {
-        return respond(true, OK_MSG, 200, wantsJson);
+        return respond(true, okMsg, 200, wantsJson, back);
     }
 
     // --- Validación
-    if (nombre === '' || mensaje.length < 10) {
-        return respond(false, 'Completa tu nombre y cuéntanos un poco más sobre tu proyecto.', 422, wantsJson);
+    if (isDemo) {
+        // Demo de Nova POS: el teléfono (WhatsApp) es obligatorio y el mensaje, opcional
+        const rubro = oneLine(field('rubro', 40));
+        const rubroNombre = demoRubros[rubro as keyof typeof demoRubros];
+        if (nombre === '') return fail('Escribe tu nombre.', 422);
+        if (telefono.replace(/\D/g, '').length < 7) return fail('Escribe tu número de WhatsApp para coordinar la demo.', 422);
+        if (!rubroNombre) return fail('Selecciona el rubro de tu negocio.', 422);
+        mensaje = [`Rubro: ${rubroNombre}`, '', mensaje || '(Sin comentarios adicionales)'].join('\n');
+    } else if (nombre === '' || mensaje.length < 10) {
+        return fail('Completa tu nombre y cuéntanos un poco más sobre tu proyecto.', 422);
     }
     if (!isEmail(email)) {
-        return respond(false, 'El correo no parece válido. Revísalo, por favor.', 422, wantsJson);
+        return fail('El correo no parece válido. Revísalo, por favor.', 422);
     }
     const tipoNombre = TIPOS[tipo];
     if (!tipoNombre) {
-        return respond(false, 'Selecciona el tipo de proyecto.', 422, wantsJson);
+        return fail('Selecciona el tipo de proyecto.', 422);
     }
 
     // --- Límite por IP (solo si hay Redis configurado)
@@ -91,7 +113,7 @@ export async function POST(request: Request): Promise<Response> {
     if (redis) {
         const count = Number(await redis(['GET', rateKey]).catch(() => 0)) || 0;
         if (count >= RATE_LIMIT) {
-            return respond(false, 'Recibimos varios mensajes desde tu conexión. Inténtalo más tarde o escríbenos por WhatsApp.', 429, wantsJson);
+            return fail('Recibimos varios mensajes desde tu conexión. Inténtalo más tarde o escríbenos por WhatsApp.', 429);
         }
     }
 
@@ -135,7 +157,7 @@ export async function POST(request: Request): Promise<Response> {
     });
 
     if (!sent) {
-        return respond(false, `No pudimos enviar tu mensaje en este momento. Escríbenos por WhatsApp al ${site.phone}.`, 500, wantsJson);
+        return fail(`No pudimos enviar tu mensaje en este momento. Escríbenos por WhatsApp al ${site.phone}.`, 500);
     }
 
     // Solo los envíos exitosos cuentan para el límite por IP
@@ -144,7 +166,7 @@ export async function POST(request: Request): Promise<Response> {
         await redis(['EXPIRE', rateKey, '3600']).catch(() => undefined);
     }
 
-    return respond(true, OK_MSG, 200, wantsJson);
+    return respond(true, okMsg, 200, wantsJson, back);
 }
 
 /** Validación de correo práctica (equivalente a lo que acepta un formulario normal). */

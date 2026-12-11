@@ -1,4 +1,5 @@
 /* DevLine — interacciones. Sin dependencias. Astro lo empaqueta como módulo (diferido). */
+import { trackEvent } from './analytics';
 
 interface ParallaxLayer {
     el: HTMLElement;
@@ -123,9 +124,8 @@ if (hero && finePointer && !reduceMotion) {
     });
 }
 
-/* ---------- Formulario de contacto ---------- */
-const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
-if (form) {
+/* ---------- Formularios (contacto y demo de Nova POS) ---------- */
+document.querySelectorAll<HTMLFormElement>('[data-contact-form]').forEach((form) => {
     // Anti-spam: momento en que se abrió el formulario (los bots envían en menos de 3 s)
     const opened = form.querySelector<HTMLInputElement>('input[name="t"]');
     if (opened) opened.value = String(Math.floor(Date.now() / 1000));
@@ -152,6 +152,7 @@ if (form) {
             const data = (await res.json()) as ContactResponse;
             show(data.success, data.message);
             if (data.success) {
+                trackEvent('Formulario enviado', { tipo: String(new FormData(form).get('tipo') ?? '') });
                 form.reset();
                 if (opened) opened.value = String(Math.floor(Date.now() / 1000));
             }
@@ -161,4 +162,4 @@ if (form) {
             form.classList.remove('is-sending');
         }
     });
-}
+});

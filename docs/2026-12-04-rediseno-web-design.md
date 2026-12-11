@@ -54,3 +54,14 @@ de software. El SEO es la base desde el inicio.
   Mientras no haya artículos publicados no existe `/blog` ni su enlace, para no publicar una sección vacía.
 - **Primer artículo** (`web-sistema-o-app.md`) en borrador: usa solo información que ya está en el sitio;
   debe revisarlo el equipo antes de publicarlo. Los siguientes temas deberían salir de preguntas reales de clientes.
+
+## Conversión: analítica, WhatsApp, llamada y demo de Nova POS (2026-12-11)
+- **Analítica:** Vercel Web Analytics (`@vercel/analytics`, iniciado en `src/scripts/analytics.ts` para registrar URLs
+  limpias). Eventos: `WhatsApp`, `Nova POS`, `Agendar llamada` y `Formulario enviado`, con `pagina` y `lugar`
+  (`data-lugar`). Los eventos propios requieren el plan Pro de Vercel.
+- **WhatsApp por página:** el mensaje prellenado sale de `src/lib/whatsapp.ts` (botón flotante, menú, pie y Cta).
+  En móvil el botón flotante es verde y con texto.
+- **Llamada de 20 minutos:** `site.booking` en `src/config.ts`. Vacío = el botón abre WhatsApp para coordinarla.
+- **Demo gratis de Nova POS** (`/nova-pos#demo-gratis`): formulario propio (tipo `nova-pos-demo` en `api/contacto.ts`,
+  WhatsApp obligatorio, rubro de `src/data/demo.ts`). Los textos describen las cuentas demo del panel de Nova POS
+  (NovaPos-Web, `docs/saas/membresias.md`): rubro con carta de ejemplo, hasta 5 usuarios, 7/14/30 días, SUNAT beta.

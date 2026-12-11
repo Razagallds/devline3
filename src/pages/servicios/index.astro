@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Cta from '../../components/Cta.astro';
 import PageHero from '../../components/PageHero.astro';
-import { serviceEntries } from '../../data/services';
+import { formatSoles, serviceEntries } from '../../data/services';
 import type { PageMeta } from '../../lib/seo';
 import { absUrl, pad2 } from '../../lib/urls';
 
@@ -42,6 +42,9 @@ const page: PageMeta = {
                     <ul class="numbered">
                         {s.includes.slice(0, 3).map((item) => <li>{item}</li>)}
                     </ul>
+                    {s.prices && (
+                        <p class="service-card__price mono">Desde <strong>{formatSoles(Math.min(...s.prices.map(([, n]) => n)))}</strong></p>
+                    )}
                     <span class="service-card__more">
                         Ver servicio
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.3 8h9.4M8.7 4l4 4-4 4"/></svg>
