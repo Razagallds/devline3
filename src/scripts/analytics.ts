@@ -1,30 +1,30 @@
 /**
- * Analítica: Vercel Web Analytics (visitas) + eventos propios.
+ * Analítica de eventos propios (las visitas las cuenta Cloudflare Web Analytics, que se activa
+ * en el panel de Cloudflare Pages → Metrics, sin código).
  *
- * Eventos (en Vercel > Analytics > Events):
+ * Eventos:
  *   - "WhatsApp"            clic en cualquier enlace a wa.me            { pagina, lugar }
  *   - "Nova POS"            clic hacia /nova-pos o en un botón de Nova POS { pagina, lugar, accion }
  *   - "Agendar llamada"     clic en "Agendar llamada de 20 min"          { pagina, lugar }
  *   - "Formulario enviado"  envío correcto de un formulario             { pagina, tipo }
  *
+ * Se envían a Google Analytics 4 (gratis) solo si `site.ga4` tiene un ID de medición: Base.astro
+ * carga gtag.js en ese caso. Sin ID no se carga nada y en local los eventos se ven en la consola.
+ *
  * `lugar` sale de data-lugar en el enlace o en el bloque que lo contiene (cabecera, pie, flotante, cta...).
  * Un enlace puede contar en dos eventos (p. ej. "Elegir Restaurante" es "Nova POS" y también "WhatsApp").
- *
- * Los eventos propios requieren el plan Pro de Vercel; en `npm run dev` solo se muestran en la consola.
  */
-import { inject, track } from '@vercel/analytics';
-
-// Visitas: el script de Vercel toma la URL limpia del navegador (/servicios, no /servicios.html).
-// En Vercel se sirve desde /_vercel/insights; en `npm run dev` solo escribe en la consola.
-inject({ framework: 'astro' });
-
 type Props = Record<string, string>;
+type Gtag = (command: 'event', name: string, params: Props) => void;
 
 const pagina = (): string => location.pathname.replace(/\/+$/, '') || '/';
 
 export function trackEvent(name: string, props: Props = {}): void {
+    const params = { pagina: pagina(), ...props };
     try {
-        track(name, { pagina: pagina(), ...props });
+        const gtag = (window as unknown as { gtag?: Gtag }).gtag;
+        if (gtag) gtag('event', name, params);
+        else if (import.meta.env.DEV) console.debug('[analítica]', name, params);
     } catch {
         // La analítica nunca debe romper la página
     }

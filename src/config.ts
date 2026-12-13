@@ -37,6 +37,13 @@ export const site = {
     /** Remitente (dominio verificado en Resend; variable CONTACT_FROM). */
     mailFrom: 'DevLine Web <noreply@dev-line.net>',
 
+    /**
+     * Google Analytics 4 (opcional, gratis) para los eventos de clic (WhatsApp, Nova POS, etc.).
+     * Pega el ID de medición, p. ej. 'G-XXXXXXXXXX'. Vacío = no se carga. Las visitas ya las cuenta
+     * Cloudflare Web Analytics (panel de Cloudflare Pages → Metrics).
+     */
+    ga4: '' as string,
+
     /** Imagen por defecto para compartir en redes (1200x630). */
     ogImage: '/assets/img/brand/og-default.jpg',
 } as const;
