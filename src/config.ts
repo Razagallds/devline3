@@ -13,7 +13,7 @@ export const site = {
     locale: 'es_PE',
     lang: 'es',
 
-    email: 'devline.net@gmail.com',
+    email: 'devline100@gmail.com',
     phone: '+51 912 868 588',
     phoneE164: '+51912868588',
     whatsapp: 'https://wa.me/51912868588',
@@ -33,7 +33,7 @@ export const site = {
     },
 
     /** Correo que recibe los formularios (se puede cambiar con la variable CONTACT_TO). */
-    contactTo: 'devline.net@gmail.com',
+    contactTo: 'devline100@gmail.com',
     /** Remitente (dominio verificado en Resend; variable CONTACT_FROM). */
     mailFrom: 'DevLine Web <noreply@devline.com.pe>',
 
