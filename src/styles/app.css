@@ -1305,3 +1305,74 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mw__in { display: inline-block; }
 /* La barra de la ventana queda sobre la captura cuando esta se amplía (parallax) */
 .frame__bar { position: relative; z-index: 1; }
+
+/* ---------------- Auroras, franja de texto, tarjetas 3D, imán y ondas (fx.ts) ---------------- */
+:root { --aurora-1: #2fd8a4; --aurora-2: #4f6bff; --aurora-3: #a77bff; --aurora-o: .32; }
+:root[data-theme="dark"] { --aurora-o: .5; }
+.sky-holder--back { z-index: -1; }
+.aurora { position: absolute; inset: -25% -15%; opacity: var(--aurora-o); pointer-events: none; }
+.product-band .aurora, .cta .aurora { opacity: .6; }
+.hero .aurora { opacity: calc(var(--aurora-o) * .75); }
+.aurora i {
+    position: absolute; display: block; border-radius: 50%;
+    width: 66%; height: 60%;
+    background: radial-gradient(ellipse 50% 50% at 50% 58%, var(--c) 0%, color-mix(in srgb, var(--c) 55%, transparent) 38%, transparent 72%);
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0, rgba(0,0,0,.55) 1.6%, #000 3.4%, rgba(0,0,0,.75) 5%, #000 6.4%);
+    mask-image: repeating-linear-gradient(90deg, #000 0, rgba(0,0,0,.55) 1.6%, #000 3.4%, rgba(0,0,0,.75) 5%, #000 6.4%);
+    filter: blur(6px); will-change: transform;
+    animation: aurora-a 22s ease-in-out infinite alternate;
+    animation-play-state: paused;
+}
+.aurora.is-live i { animation-play-state: running; }
+.aurora i:nth-child(1) { --c: var(--aurora-1); left: 4%; top: 8%; transform: rotate(-14deg) skewX(-18deg); }
+.aurora i:nth-child(2) { --c: var(--aurora-2); left: 34%; top: 20%; width: 58%; animation-name: aurora-b; animation-duration: 27s; transform: rotate(10deg) skewX(14deg); }
+.aurora i:nth-child(3) { --c: var(--aurora-3); left: 18%; top: 44%; width: 70%; height: 36%; animation-name: aurora-c; animation-duration: 31s; transform: rotate(-6deg); opacity: .8; }
+.aurora--1 i:nth-child(1) { left: 40%; top: 46%; }
+.aurora--1 i:nth-child(2) { left: 0; top: 10%; }
+.aurora--2 i:nth-child(1) { left: 20%; top: 0; }
+.aurora--2 i:nth-child(3) { left: 36%; top: 30%; }
+@keyframes aurora-a {
+    0% { transform: translate3d(-6%, 0, 0) rotate(-14deg) skewX(-18deg) scaleY(.85); }
+    50% { transform: translate3d(5%, -6%, 0) rotate(-6deg) skewX(-6deg) scaleY(1.15); }
+    100% { transform: translate3d(10%, 4%, 0) rotate(-18deg) skewX(-22deg) scaleY(.95); }
+}
+@keyframes aurora-b {
+    0% { transform: translate3d(6%, 4%, 0) rotate(10deg) skewX(14deg) scaleY(1); }
+    50% { transform: translate3d(-8%, -4%, 0) rotate(4deg) skewX(24deg) scaleY(1.25); }
+    100% { transform: translate3d(-2%, 6%, 0) rotate(14deg) skewX(8deg) scaleY(.85); }
+}
+@keyframes aurora-c {
+    0% { transform: translate3d(0, 0, 0) rotate(-6deg) scaleX(1); }
+    50% { transform: translate3d(-10%, -8%, 0) rotate(2deg) scaleX(1.15); }
+    100% { transform: translate3d(8%, -2%, 0) rotate(-10deg) scaleX(.9); }
+}
+@media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
+
+.marquee {
+    overflow: hidden; border-block: 1px solid var(--line); background: var(--bg);
+    padding-block: clamp(18px, 2.4vw, 30px); position: relative; z-index: 1;
+}
+.marquee__track { display: flex; align-items: center; gap: clamp(22px, 3vw, 44px); width: max-content; will-change: transform; }
+.marquee__track span {
+    font-size: clamp(1.6rem, 4.4vw, 3.6rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1; white-space: nowrap;
+}
+.marquee__track span:nth-of-type(even) { color: transparent; -webkit-text-stroke: 1px var(--ink); }
+.marquee__track svg { width: clamp(18px, 2.2vw, 30px); height: clamp(18px, 2.2vw, 30px); fill: var(--accent); flex: none; }
+
+.is-tilt { position: relative; will-change: transform; }
+.is-tilt::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%);
+    opacity: 0; transition: opacity .35s var(--ease);
+}
+.is-tilt:hover::after { opacity: 1; }
+.is-magnetic { transition-property: background-color, color, border-color; }
+.btn { position: relative; overflow: hidden; isolation: isolate; }
+.btn-ink { position: absolute; border-radius: 50%; background: currentColor; pointer-events: none; z-index: -1; }
+.click-wave { position: fixed; z-index: 9999; width: 0; height: 0; pointer-events: none; }
+.click-wave i {
+    position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%;
+    border: 1.5px solid var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 0 12px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.click-wave i:nth-child(2) { border-color: var(--aurora-1); }
+.click-wave i:nth-child(3) { border-color: var(--aurora-3); }
