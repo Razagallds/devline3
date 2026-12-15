@@ -1071,6 +1071,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
         transition-delay: calc(var(--i, 0) * 80ms);
     }
     .js [data-reveal].is-in { opacity: 1; transform: none; }
+    /* sections.ts (GSAP) toma el control: el fundido de CSS se desactiva */
+    .motion-gsap [data-reveal] { opacity: 1; transform: none; transition: none; }
 
     [data-parallax] { will-change: transform; }
 }
@@ -1277,3 +1279,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
     .theme-switching, .theme-switching * { transition: none !important; }
 }
+
+/* ---------- Cielo de fondo de las secciones (sections.ts) ---------- */
+.sky-holder { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+:where(.section, .product-band) > .container { position: relative; z-index: 1; }
+.sky { position: absolute; inset: -6% 0; width: 100%; height: 112%; }
+.sky__orbit { fill: none; stroke: var(--orbit-soft); stroke-width: .8; stroke-dasharray: 1; }
+.sky__orbit--soft { stroke: var(--orbit-faint); }
+.sky__line { fill: none; stroke: var(--orbit-faint); stroke-width: .7; stroke-dasharray: 1; }
+.sky__star { fill: var(--ink); opacity: .55; }
+.sky__dot { fill: var(--star-muted); }
+.sky__particle { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.sky--night .sky__orbit { stroke: rgba(243, 243, 240, .16); }
+.sky--night .sky__orbit--soft, .sky--night .sky__line { stroke: rgba(243, 243, 240, .1); }
+.sky--night .sky__star { fill: var(--snow); opacity: .5; }
+.sky--night .sky__dot { fill: rgba(243, 243, 240, .45); }
+.sky--night .sky__particle { fill: var(--accent-soft); filter: drop-shadow(0 0 5px var(--accent-soft)); }
+/* En móvil el cielo queda más tenue para no competir con el texto */
+@media (max-width: 700px) { .sky { opacity: .7; } }
+
+/* Títulos que suben palabra por palabra (sections.ts) */
+.mw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
+.mw__in { display: inline-block; }
+/* La barra de la ventana queda sobre la captura cuando esta se amplía (parallax) */
+.frame__bar { position: relative; z-index: 1; }

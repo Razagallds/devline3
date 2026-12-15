@@ -50,6 +50,7 @@ src/
   pages/                Una página por ruta (+ sitemap.xml, rss.xml y og/*.png generados al construir)
   styles/app.css        Sistema de diseño (variables al inicio)
   scripts/main.ts       Animaciones, menú móvil, parallax y envío del formulario
+  scripts/sections.ts   Animaciones al hacer scroll y cielo de fondo de las secciones (GSAP)
   scripts/process.ts    Portada: "Cómo trabajamos" fijado con el scroll (GSAP ScrollTrigger)
   scripts/tour.ts       Nova POS: recorrido por las capturas al hacer scroll (GSAP ScrollTrigger)
 public/                 Archivos que se sirven tal cual: imágenes WebP, fuentes, favicon, robots.txt
@@ -105,6 +106,12 @@ y el `fill` de `public/favicon.svg`. Todos los colores son variables: no escriba
 **Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s y luego un ambiente
 en bucle (brazos, chispa, estrellas, partículas) que se pausa fuera de pantalla. Con "reducir movimiento" o si el
 script no carga, `main.ts` muestra el hero con la entrada simple de CSS. Los tiempos están en la línea de tiempo `intro`.
+
+**Animaciones de las secciones:** `src/scripts/sections.ts` (GSAP + ScrollTrigger, en todas las páginas).
+Toma el control de `data-reveal`: los títulos suben palabra por palabra, las capturas se descubren con una
+cortina y tienen parallax, y las listas entran en cascada. También agrega a cada `.section` y `.product-band`
+un cielo de fondo (órbitas, constelaciones y estrellas, en 3 composiciones que se alternan); para quitarlo de
+una sección, ponle `data-no-sky`. Con "reducir movimiento" no hay animación y sin JavaScript se ve todo igual.
 
 **Modo claro / oscuro:** el botón sol/luna de la cabecera cambia `<html data-theme>`. La elección se guarda en
 `localStorage` (`devline-theme`); sin elección, el sitio sigue al sistema. Un script en línea de `Base.astro`
