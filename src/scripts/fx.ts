@@ -1,8 +1,7 @@
 /**
  * Efectos de interacción y contenido (todas las páginas), con GSAP.
  *
- * - Auroras boreales: cintas de luz difuminadas con rayos verticales que ondulan detrás de
- *   las secciones (solo se animan mientras están a la vista).
+ * - Auroras boreales (aurora.ts) en el hero oscuro y el CTA final.
  * - Contadores: los precios suben desde 0 al aparecer.
  * - Tarjetas 3D: proyectos, servicios, planes y beneficios se inclinan hacia el puntero.
  * - Botones magnéticos: se acercan un poco al cursor y vuelven con rebote.
@@ -10,11 +9,12 @@
  * - Ondas al hacer clic: anillos que se expanden desde el punto del clic y, dentro de los
  *   botones, una onda de tinta.
  *
- * Con "reducir movimiento" solo se dejan las auroras quietas y los números finales.
+ * Con "reducir movimiento" las auroras quedan quietas y los números se muestran finales.
  * Lo interactivo (inclinación, imán) solo con puntero fino (mouse/trackpad).
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { addAurora } from './aurora';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,21 +23,7 @@ const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /* ================================ Auroras ================================ */
 
-const auroraIO = new IntersectionObserver((entries) => {
-    entries.forEach((e) => e.target.classList.toggle('is-live', e.isIntersecting));
-}, { rootMargin: '100px 0px' });
-
-/** Agrega una aurora dentro de `holder`. `variant` cambia la composición entre secciones. */
-export function addAurora(holder: HTMLElement, variant = 0): void {
-    const a = document.createElement('div');
-    a.className = `aurora aurora--${variant % 3}`;
-    a.setAttribute('aria-hidden', 'true');
-    a.innerHTML = '<i></i><i></i><i></i>';
-    holder.prepend(a);
-    auroraIO.observe(a);
-}
-
-// Fondos oscuros grandes que no pasan por sections.ts: el hero de la portada y el CTA final
+// Hero de la portada (solo se ve en modo oscuro) y CTA final; la banda de Nova POS la agrega sections.ts
 document.querySelectorAll<HTMLElement>('.cta, .hero').forEach((el, i) => {
     const holder = document.createElement('div');
     holder.className = 'sky-holder sky-holder--back';
