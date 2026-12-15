@@ -7,7 +7,7 @@
  *    - capturas (.frame, teléfonos): se descubren con una cortina y un zoom suave, y luego
  *      tienen un parallax leve mientras se hace scroll;
  *    - listas (servicios, preguntas, tecnologías, checks): aparecen en cascada.
- * 2. Cielo de fondo: cada sección recibe órbitas, constelaciones y estrellas (como el hero)
+ * 2. Cielo de fondo (más la red animada de constellations.ts, también en .page-hero): cada sección recibe órbitas, constelaciones y estrellas (como el hero)
  *    que se dibujan al entrar, titilan, tienen una partícula en órbita y se desplazan con el
  *    scroll. El bucle solo corre mientras la sección está a la vista.
  *
@@ -15,6 +15,7 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { addConstellations } from './constellations';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -135,7 +136,17 @@ skySections.forEach((section, i) => {
     const svg = buildSky(i, section.matches('.product-band'));
     holder.appendChild(svg);
     section.prepend(holder);
+    addConstellations(holder, section.matches('.product-band'));
     if (!reduce) animateSky(section, svg, i);
+});
+
+// Cabecera de las páginas internas: misma red de constelaciones detrás del título
+document.querySelectorAll<HTMLElement>('.page-hero').forEach((hero) => {
+    const holder = document.createElement('div');
+    holder.className = 'sky-holder';
+    holder.setAttribute('aria-hidden', 'true');
+    hero.prepend(holder);
+    addConstellations(holder);
 });
 
 /* =============================== Aparición al hacer scroll =============================== */
