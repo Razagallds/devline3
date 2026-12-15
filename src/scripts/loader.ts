@@ -2,7 +2,7 @@
  * Pantalla de carga de ingreso (solo la primera página que se abre en la sesión).
  *
  * Mientras se muestra precarga lo que se ve primero: fuentes, imágenes de la primera
- * pantalla y el video de la aurora. Así, al entrar, el hero arranca completo y sin tirones.
+ * pantalla y el video de la aurora (clara u oscura, según el tema). Así, al entrar, el hero arranca completo y sin tirones.
  * - Dura entre 0,9 s y 4 s (si algo tarda más, se entra igual).
  * - Mientras tanto, todas las animaciones GSAP quedan en pausa: arrancan desde el inicio al entrar.
  * - El script en línea de Base.astro decide si se muestra (clase `is-loading`) y tiene un
@@ -17,12 +17,14 @@ const root = document.documentElement;
 const MIN = 900;
 const MAX = 4000;
 
+/** Video de la aurora de la primera pantalla (hero o cabecera), en el tono del tema actual. */
 function auroraVideoUrl(): string | null {
-    if (!document.querySelector('.cta, .product-band, [data-hero-motion]')) return null;
+    if (!document.querySelector('[data-hero-motion], .page-hero')) return null;
     try { if (sessionStorage.getItem('devline-aurora') === 'canvas') return null; } catch { /* nada */ }
     if (new URLSearchParams(location.search).get('aurora') === 'canvas') return null;
+    const name = root.dataset.theme === 'dark' ? 'aurora-dark' : 'aurora-light';
     const v = document.createElement('video');
-    return v.canPlayType('video/webm; codecs="vp9"') ? '/assets/video/aurora.webm' : '/assets/video/aurora.mp4';
+    return v.canPlayType('video/webm; codecs="vp9"') ? `/assets/video/${name}.webm` : `/assets/video/${name}.mp4`;
 }
 
 function start(): void {

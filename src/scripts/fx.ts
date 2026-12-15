@@ -29,7 +29,7 @@ document.querySelectorAll<HTMLElement>('.cta, .hero').forEach((el, i) => {
     holder.className = 'sky-holder sky-holder--back';
     holder.setAttribute('aria-hidden', 'true');
     el.prepend(holder);
-    addAurora(holder, i + 1);
+    addAurora(holder, i + 1, el.matches('.hero'));
 });
 
 /* =============================== Contadores =============================== */

@@ -150,6 +150,7 @@ document.querySelectorAll<HTMLElement>('.page-hero').forEach((hero) => {
     holder.className = 'sky-holder';
     holder.setAttribute('aria-hidden', 'true');
     hero.prepend(holder);
+    addAurora(holder, 1, true);
     addConstellations(holder);
 });
 
