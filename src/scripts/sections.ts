@@ -16,6 +16,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { addConstellations } from './constellations';
+import { addAurora } from './fx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -136,6 +137,7 @@ skySections.forEach((section, i) => {
     const svg = buildSky(i, section.matches('.product-band'));
     holder.appendChild(svg);
     section.prepend(holder);
+    addAurora(holder, i);
     addConstellations(holder, section.matches('.product-band'));
     if (!reduce) animateSky(section, svg, i);
 });
@@ -146,6 +148,7 @@ document.querySelectorAll<HTMLElement>('.page-hero').forEach((hero) => {
     holder.className = 'sky-holder';
     holder.setAttribute('aria-hidden', 'true');
     hero.prepend(holder);
+    addAurora(holder, 2);
     addConstellations(holder);
 });
 
