@@ -1,6 +1,6 @@
 # DevLine — sitio web (v3)
 
-Sitio corporativo de DevLine hecho con **Astro + TypeScript**, desplegado en **Vercel**.
+Sitio corporativo de DevLine hecho con **Astro + TypeScript**, publicado en **Cloudflare Pages** (plan gratuito).
 Las páginas se generan como HTML estático (rápidas y fáciles de indexar) y el formulario de contacto
 es una función serverless en TypeScript. Diseño editorial: papel, tinta y un solo color de acento.
 
@@ -29,8 +29,13 @@ Otros comandos:
 
 ```
 astro.config.ts         Configuración de Astro (URLs sin barra final, formulario en modo dev)
-vercel.json             Redirecciones 301 del sitio anterior, cabeceras de seguridad y caché
-api/contacto.ts         Formulario (Vercel Function): validación, anti-spam, Resend, límite por IP
+public/_redirects       Cloudflare: redirecciones 301 del sitio anterior
+public/_headers         Cloudflare: cabeceras de seguridad y caché
+functions/api/contacto.ts  Cloudflare Pages Function del formulario (llama a api/contacto.ts)
+api/contacto.ts         Lógica del formulario: validación, anti-spam, Resend, límite por IP
+                        (la misma en Cloudflare, en `npm run dev` y en Vercel)
+vercel.json             Equivalente de _redirects/_headers por si algún día se vuelve a Vercel
+.node-version           Versión de Node para la compilación en Cloudflare
 src/
   config.ts             Datos de la empresa: correo, teléfono, WhatsApp, redes, dominio
   data/services.ts      Servicios  -> /servicios/{slug}
@@ -51,20 +56,43 @@ public/                 Archivos que se sirven tal cual: imágenes WebP, fuentes
 tools/                  Script de imágenes y fuentes originales (no se publican)
 ```
 
-## Publicar en Vercel
+## Publicar en Cloudflare Pages
 
-1. En Vercel, **Add New → Project** e importa este repositorio de GitHub.
-   Vercel detecta Astro solo; no hay que cambiar el comando de build ni la carpeta de salida.
-2. En **Settings → Environment Variables**, agrega:
-   - `RESEND_API_KEY` (obligatoria): crea una cuenta en [resend.com](https://resend.com),
-     verifica el dominio `dev-line.net` (te pide unos registros DNS) y genera una clave.
-   - Opcional, para el límite de 5 mensajes por hora por IP y un respaldo de cada mensaje:
-     crea una base **Upstash Redis** desde el Marketplace de Vercel (plan gratis) y conéctala al proyecto.
-     Vercel agrega las variables solo. Sin Redis, cada mensaje queda registrado en los logs de la función.
+Plan gratuito: sin tarjeta, uso comercial permitido, ancho de banda ilimitado y 500 compilaciones al mes.
+
+1. En [dash.cloudflare.com](https://dash.cloudflare.com): **Workers & Pages → Create → Pages →
+   Connect to Git** y elige este repositorio. Rama de producción: `main`.
+2. Configuración de compilación:
+   - Framework preset: **Astro**
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - La versión de Node la toma de `.node-version` (22). Si fallara, agrega la variable `NODE_VERSION` = `22`.
+3. En el proyecto, **Settings → Variables and Secrets** (entorno *Production*), agrega como *Secret*:
+   - `RESEND_API_KEY` (obligatoria): crea una cuenta en [resend.com](https://resend.com), verifica el
+     dominio del correo (te pide unos registros DNS, que se agregan en Cloudflare → DNS) y genera una clave.
+   - Opcional, para el límite de 5 mensajes por hora por IP y un respaldo de cada mensaje: crea una base
+     gratis en [upstash.com](https://upstash.com) (Redis) y agrega `UPSTASH_REDIS_REST_URL` y
+     `UPSTASH_REDIS_REST_TOKEN`. Sin Redis, cada mensaje queda en los logs de la función
+     (Pages → Functions → Real-time logs).
    - Opcional: `CONTACT_TO` y `CONTACT_FROM` si quieres cambiar el destinatario o el remitente.
-3. En **Settings → Domains**, agrega `dev-line.net` y `www.dev-line.net`, y marca `dev-line.net`
-   como principal (Vercel redirige `www` y fuerza HTTPS solo).
-4. Cada `git push` a la rama principal publica el sitio; cada rama o pull request genera una vista previa.
+   Después de cambiar variables, vuelve a desplegar (Deployments → Retry deployment).
+4. **Custom domains → Set up a domain**: agrega el dominio y `www`. Si el DNS del dominio está en
+   Cloudflare (recomendado, gratis), los registros y el certificado HTTPS se crean solos.
+   Para que `www` redirija al dominio principal, crea una regla en el dominio: **Rules → Redirect Rules**
+   (plantilla "Redirect from WWW to root").
+5. **Metrics → Web Analytics → Enable**: cuenta las visitas, gratis y sin cookies.
+6. Cada `git push` a `main` publica el sitio; cada rama genera una vista previa en `*.pages.dev`.
+
+**Dominio `.pe`:** se compra en un registrador acreditado por PUNTO.pe (Cloudflare no vende `.pe`).
+Luego, en Cloudflare **Add a domain** (plan Free) te da dos servidores de nombres
+(`xxx.ns.cloudflare.com`): ponlos en el panel del registrador en lugar de los que trae.
+
+Probar en local igual que en Cloudflare (funciones, `_redirects` y `_headers`):
+
+```bash
+npm run build
+npx wrangler pages dev dist
+```
 
 Ver `.env.example` para la lista completa de variables.
 
@@ -132,9 +160,10 @@ La portada usa la oscura porque su banda es oscura.
 ## Antes de publicar
 
 - [ ] Revisar textos, precios de Nova POS y respuestas de las preguntas frecuentes.
-- [ ] Configurar `RESEND_API_KEY` y verificar el dominio en Resend.
-- [ ] Apuntar el dominio `dev-line.net` a Vercel (reemplaza al sitio anterior; las URLs `.html` antiguas redirigen solas).
-- [ ] Probar el formulario en producción: debe llegar a `soporte@dev-line.net`.
-- [ ] Google Search Console: verificar el dominio y enviar `https://dev-line.net/sitemap.xml`.
+- [ ] Configurar `RESEND_API_KEY` en Cloudflare Pages y verificar el dominio en Resend.
+- [ ] Conectar el dominio en Cloudflare Pages (reemplaza al sitio anterior; las URLs `.html` antiguas redirigen solas).
+- [ ] Activar Web Analytics en Cloudflare Pages (y, si quieres eventos de clic, poner el ID de GA4 en `src/config.ts`).
+- [ ] Probar el formulario en producción: debe llegar a `devline100@gmail.com`.
+- [ ] Google Search Console: verificar el dominio y enviar `https://devline.com.pe/sitemap.xml`.
 - [ ] Google Business Profile con el mismo nombre, teléfono y web (SEO local).
 - [ ] Validar los datos estructurados en https://search.google.com/test/rich-results

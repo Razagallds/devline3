@@ -4,7 +4,7 @@
  */
 export const site = {
     /** URL pública definitiva (canonical, sitemap, Open Graph). Sin barra final. */
-    url: 'https://dev-line.net',
+    url: 'https://devline.com.pe',
     name: 'DevLine',
     legalName: 'DevLine',
     tagline: 'Desarrollo de software a medida',
@@ -13,7 +13,7 @@ export const site = {
     locale: 'es_PE',
     lang: 'es',
 
-    email: 'soporte@dev-line.net',
+    email: 'devline100@gmail.com',
     phone: '+51 912 868 588',
     phoneE164: '+51912868588',
     whatsapp: 'https://wa.me/51912868588',
@@ -33,9 +33,16 @@ export const site = {
     },
 
     /** Correo que recibe los formularios (se puede cambiar con la variable CONTACT_TO). */
-    contactTo: 'soporte@dev-line.net',
+    contactTo: 'devline100@gmail.com',
     /** Remitente (dominio verificado en Resend; variable CONTACT_FROM). */
-    mailFrom: 'DevLine Web <noreply@dev-line.net>',
+    mailFrom: 'DevLine Web <noreply@devline.com.pe>',
+
+    /**
+     * Google Analytics 4 (opcional, gratis) para los eventos de clic (WhatsApp, Nova POS, etc.).
+     * Pega el ID de medición, p. ej. 'G-XXXXXXXXXX'. Vacío = no se carga. Las visitas ya las cuenta
+     * Cloudflare Web Analytics (panel de Cloudflare Pages → Metrics).
+     */
+    ga4: '' as string,
 
     /** Imagen por defecto para compartir en redes (1200x630). */
     ogImage: '/assets/img/brand/og-default.jpg',

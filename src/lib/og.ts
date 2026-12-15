@@ -112,7 +112,7 @@ export async function renderOg(card: OgCard): Promise<Buffer> {
                 letterSpacing: '0.2em', textTransform: 'uppercase', color: C.ink2,
             },
                 h('span', {}, card.kicker),
-                h('span', {}, 'dev-line.net')),
+                h('span', {}, 'devline.com.pe')),
         ),
     );
 

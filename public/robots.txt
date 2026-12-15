@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://dev-line.net/sitemap.xml
+Sitemap: https://devline.com.pe/sitemap.xml

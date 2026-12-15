@@ -1,5 +1,9 @@
 /**
- * POST /api/contacto: recibe el formulario de contacto (Vercel Function, Node.js).
+ * POST /api/contacto: recibe el formulario de contacto.
+ *
+ * Funciona en Cloudflare Pages (functions/api/contacto.ts llama a handlePost con las variables
+ * del proyecto) y en Vercel / `npm run dev` (POST lee process.env). Solo usa APIs web estándar
+ * (fetch, Request, Response, crypto.subtle), así corre igual en los dos entornos.
  *
  * Responde JSON si el cliente lo pide (fetch desde main.ts) o redirige a
  * /contacto#enviado | #no-enviado cuando el navegador no tiene JavaScript.
@@ -12,7 +16,6 @@
  *
  * Los imports llevan extensión .js porque Vercel ejecuta la función como módulo ES.
  */
-import { createHash } from 'node:crypto';
 import { site } from '../src/config.js';
 import { demoRubros } from '../src/data/demo.js';
 import { services } from '../src/data/services.js';
@@ -55,7 +58,14 @@ export function GET(): Response {
     );
 }
 
-export async function POST(request: Request): Promise<Response> {
+/** Variables de entorno: en Cloudflare llegan en el contexto de la función; en Node, process.env. */
+export type Env = Record<string, string | undefined>;
+
+export function POST(request: Request): Promise<Response> {
+    return handlePost(request, typeof process === 'undefined' ? {} : process.env);
+}
+
+export async function handlePost(request: Request, env: Env): Promise<Response> {
     const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
 
     let data: FormData;
@@ -107,9 +117,11 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // --- Límite por IP (solo si hay Redis configurado)
-    const redis = redisClient();
-    const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0]!.trim() || 'desconocida';
-    const rateKey = `contacto:ip:${createHash('sha1').update(ip).digest('hex')}:${Math.floor(Date.now() / 3_600_000)}`;
+    const redis = redisClient(env);
+    const ip = request.headers.get('cf-connecting-ip')
+        || (request.headers.get('x-forwarded-for') ?? '').split(',')[0]!.trim()
+        || 'desconocida';
+    const rateKey = `contacto:ip:${await sha1(ip)}:${Math.floor(Date.now() / 3_600_000)}`;
     if (redis) {
         const count = Number(await redis(['GET', rateKey]).catch(() => 0)) || 0;
         if (count >= RATE_LIMIT) {
@@ -117,7 +129,7 @@ export async function POST(request: Request): Promise<Response> {
         }
     }
 
-    // --- Respaldo (por si el correo falla): Redis si existe; si no, los logs de Vercel
+    // --- Respaldo (por si el correo falla): Redis si existe; si no, los logs de la función
     const fecha = new Date();
     const record = { nombre, email, empresa, telefono, tipo, mensaje, fecha: fecha.toISOString() };
     if (redis) {
@@ -134,7 +146,7 @@ export async function POST(request: Request): Promise<Response> {
         day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
     });
     const text = [
-        'Nuevo mensaje desde el formulario de dev-line.net',
+        'Nuevo mensaje desde el formulario de devline.com.pe',
         '-'.repeat(48),
         `Nombre:    ${nombre}`,
         `Correo:    ${email}`,
@@ -148,9 +160,9 @@ export async function POST(request: Request): Promise<Response> {
         '',
     ].join('\n');
 
-    const sent = await sendMail({
-        to: process.env.CONTACT_TO || site.contactTo,
-        from: process.env.CONTACT_FROM || site.mailFrom,
+    const sent = await sendMail(env, isLocal(request), {
+        to: env.CONTACT_TO || site.contactTo,
+        from: env.CONTACT_FROM || site.mailFrom,
         replyTo: `${nombre.replace(/[<>"]/g, '')} <${email}>`,
         subject: `Nuevo contacto web: ${nombre} — ${tipoNombre}`,
         text,
@@ -169,6 +181,17 @@ export async function POST(request: Request): Promise<Response> {
     return respond(true, okMsg, 200, wantsJson, back);
 }
 
+/** SHA-1 en hexadecimal (Web Crypto: existe en Node 18+ y en Cloudflare). La IP no se guarda en claro. */
+async function sha1(value: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(value));
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Petición a localhost (npm run dev): sin clave de Resend, el correo se muestra en la consola. */
+function isLocal(request: Request): boolean {
+    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(request.url).hostname);
+}
+
 /** Validación de correo práctica (equivalente a lo que acepta un formulario normal). */
 function isEmail(value: string): boolean {
     return value.length <= 150 && /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[a-z]{2,}$/i.test(value);
@@ -183,10 +206,10 @@ interface Mail {
 }
 
 /** Envía el correo con la API de Resend (https://resend.com/docs/api-reference/emails/send-email). */
-async function sendMail(mail: Mail): Promise<boolean> {
-    const apiKey = process.env.RESEND_API_KEY;
+async function sendMail(env: Env, local: boolean, mail: Mail): Promise<boolean> {
+    const apiKey = env.RESEND_API_KEY;
     if (!apiKey) {
-        if (process.env.VERCEL) {
+        if (!local) {
             console.error('[contacto] falta la variable RESEND_API_KEY: el correo no se envió');
             return false;
         }
@@ -220,9 +243,9 @@ async function sendMail(mail: Mail): Promise<boolean> {
 type RedisCommand = (command: string[]) => Promise<unknown>;
 
 /** Cliente mínimo de la API REST de Upstash Redis / Vercel KV, o null si no está configurado. */
-function redisClient(): RedisCommand | null {
-    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+function redisClient(env: Env): RedisCommand | null {
+    const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
+    const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
     if (!url || !token) return null;
     return async (command) => {
         const res = await fetch(url, {

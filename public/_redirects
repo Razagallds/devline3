@@ -1,0 +1,10 @@
+# Cloudflare Pages: redirecciones del sitio anterior (equivalen a las de vercel.json).
+# Las URLs .html y /index las limpia Cloudflare solo; aquí van las que cambiaron de nombre.
+/index.php              /            301
+/proyectos              /portafolio  301
+/demos                  /portafolio  301
+/demos.html             /portafolio  301
+/ver-demos              /portafolio  301
+/ver-demos.html         /portafolio  301
+/portafolio/nova-pos    /nova-pos    301
+/equipo                 /nosotros    302

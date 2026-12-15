@@ -90,6 +90,17 @@ const year = new Date().getFullYear();
     {hasBlog && <link rel="alternate" type="application/rss+xml" title="Blog de DevLine" href="/rss.xml">}
     <link rel="preload" href="/assets/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
     {preload.map((src) => <link rel="preload" as="image" href={src} fetchpriority="high">)}
+    {site.ga4 && (
+        <>
+            <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4}`}></script>
+            <script is:inline define:vars={{ id: site.ga4 }}>
+                window.dataLayer = window.dataLayer || [];
+                window.gtag = function () { dataLayer.push(arguments); };
+                gtag('js', new Date());
+                gtag('config', id);
+            </script>
+        </>
+    )}
 </head>
 <body class={page.bodyClass}>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
