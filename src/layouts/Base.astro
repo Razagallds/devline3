@@ -56,6 +56,17 @@ const year = new Date().getFullYear();
             try { t = localStorage.getItem('devline-theme'); } catch (e) {}
             if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             d.dataset.theme = t;
+            // Pantalla de carga solo en la primera página de la sesión (loader.ts). Respaldo: 6 s.
+            var first = false;
+            try { first = !sessionStorage.getItem('devline-loaded'); } catch (e) {}
+            if (first) {
+                d.classList.add('is-loading');
+                setTimeout(function () {
+                    if (!d.classList.contains('is-loading')) return;
+                    d.classList.remove('is-loading');
+                    dispatchEvent(new Event('devline:ready'));
+                }, 6000);
+            }
         })(document.documentElement);
     </script>
 
@@ -103,6 +114,17 @@ const year = new Date().getFullYear();
     )}
 </head>
 <body class={page.bodyClass}>
+<div class="loader" aria-hidden="true">
+    <div class="loader__inner">
+        <div class="loader__mark">
+            <svg class="loader__orbit" viewBox="0 0 120 120" fill="none"><ellipse cx="60" cy="60" rx="56" ry="20"/><ellipse cx="60" cy="60" rx="56" ry="20" transform="rotate(60 60 60)"/><ellipse cx="60" cy="60" rx="56" ry="20" transform="rotate(-60 60 60)"/><circle class="loader__dot" cx="116" cy="60" r="3"/></svg>
+            <Logo class="loader__logo" />
+        </div>
+        <p class="loader__word">Dev<span>Line</span></p>
+        <div class="loader__bar"><i></i></div>
+        <p class="loader__meta mono"><span>Cargando</span><span><span class="loader__pct">00</span>%</span></p>
+    </div>
+</div>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <div class="paper-grid" aria-hidden="true"></div>
@@ -234,6 +256,7 @@ const year = new Date().getFullYear();
     <span>WhatsApp</span>
 </a>
 
+<script src="../scripts/loader.ts"></script>
 <script src="../scripts/theme.ts"></script>
 <script src="../scripts/main.ts"></script>
 <script src="../scripts/sections.ts"></script>

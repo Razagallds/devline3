@@ -7,6 +7,13 @@
  * que da el difuminado gratis (sin filtros CSS).
  *
  * Solo en fondos oscuros: hero de la portada (modo oscuro), banda de Nova POS y CTA final.
+ *
+ * Dos modos (prueba A/B):
+ * - "video" (por defecto): un bucle de 24 s pre-renderizado con este mismo dibujo
+ *   (public/assets/video/aurora.webm|mp4, ~100–150 KB). Lo decodifica el hardware de video,
+ *   así que casi no usa CPU. Se descarga al acercarse a la sección y se pausa fuera de vista.
+ * - "canvas": se dibuja en vivo (lo de abajo). Se elige con `?aurora=canvas` (y `?aurora=video`
+ *   para volver); la elección se recuerda en la sesión.
  * Corre a ~20 fps, solo mientras se ve y se congela durante el scroll; con "reducir movimiento" queda un cuadro fijo.
  */
 
@@ -108,8 +115,68 @@ document.addEventListener('visibilitychange', () => {
 // El hero solo la muestra en modo oscuro: al cambiar de tema puede volver a hacer falta
 window.addEventListener('devline:theme', () => kick());
 
+type Mode = 'video' | 'canvas';
+function pickMode(): Mode {
+    let m: string | null = new URLSearchParams(location.search).get('aurora');
+    try {
+        if (m === 'video' || m === 'canvas') sessionStorage.setItem('devline-aurora', m);
+        else m = sessionStorage.getItem('devline-aurora');
+    } catch { /* sin almacenamiento: queda el valor de la URL o el predeterminado */ }
+    return m === 'canvas' ? 'canvas' : 'video';
+}
+const mode = pickMode();
+document.documentElement.dataset.aurora = mode;
+
+/* ------------------------------ Modo video ------------------------------ */
+
+const videoIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting) {
+            if (!v.dataset.loaded) {
+                v.dataset.loaded = '1';
+                v.innerHTML = '<source src="/assets/video/aurora.webm" type="video/webm"><source src="/assets/video/aurora.mp4" type="video/mp4">';
+                v.load();
+                v.addEventListener('loadedmetadata', () => {
+                    // Cada sección arranca en otro punto del bucle para que no se vean iguales
+                    v.currentTime = (Number(v.dataset.offset) || 0) % (v.duration || 24);
+                }, { once: true });
+            }
+            if (!reduce && v.offsetWidth) v.play().catch(() => { /* sin autoplay: queda el póster */ });
+        } else {
+            v.pause();
+        }
+    });
+}, { rootMargin: '300px 0px' });
+
+function addVideo(holder: HTMLElement, variant: number): void {
+    const v = document.createElement('video');
+    v.className = `aurora aurora--video${variant % 2 ? ' aurora--flip' : ''}`;
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.preload = 'none';
+    v.poster = '/assets/img/aurora-poster.jpg';
+    v.dataset.offset = String(variant * 7.5);
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.tabIndex = -1;
+    holder.prepend(v);
+    videoIO.observe(v);
+}
+
+// El hero solo la muestra en modo oscuro: al cambiar de tema se reproduce o se pausa
+window.addEventListener('devline:theme', () => {
+    document.querySelectorAll<HTMLVideoElement>('video.aurora').forEach((v) => {
+        if (!v.offsetWidth) v.pause();
+        else if (v.dataset.loaded && !reduce && v.getBoundingClientRect().bottom > 0 && v.getBoundingClientRect().top < innerHeight) v.play().catch(() => {});
+    });
+});
+
 /** Agrega una aurora dentro de `holder` (posicionado, del tamaño de la sección). */
 export function addAurora(holder: HTMLElement, variant = 0): void {
+    if (mode === 'video') { addVideo(holder, variant); return; }
     const canvas = document.createElement('canvas');
     canvas.className = 'aurora';
     canvas.width = W; canvas.height = H;

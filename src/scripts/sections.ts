@@ -13,6 +13,7 @@
  *
  * Todo es decorativo (aria-hidden) y no cambia el contenido ni el orden de lectura.
  */
+import './loader'; // primero: pausa las animaciones mientras está la pantalla de carga
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { addConstellations } from './constellations';
