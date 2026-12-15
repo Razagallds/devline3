@@ -5,11 +5,11 @@
  * líneas cuando quedan cerca, formando y deshaciendo constelaciones. En escritorio el
  * puntero también se une a las estrellas cercanas y las atrae un poco.
  *
- * - Un solo requestAnimationFrame para todas las redes, y solo dibuja las que están a la
+ * - Un solo requestAnimationFrame (~30 fps) para todas las redes, congelado durante el scroll; solo dibuja las que están a la
  *   vista (IntersectionObserver) y con la pestaña visible.
  * - Los colores salen de los tokens del tema (--ink, --accent) y se actualizan con
  *   `devline:theme`. Las bandas oscuras (.product-band) usan siempre tonos claros.
- * - Con "reducir movimiento" se dibuja un único cuadro fijo.
+ * - Con "reducir movimiento" o en pantallas chicas se dibuja un único cuadro fijo.
  */
 
 interface Star { x: number; y: number; vx: number; vy: number; r: number; tw: number; bright: boolean }
@@ -24,8 +24,12 @@ interface Net {
     pointer: { x: number; y: number; on: boolean };
 }
 
+import { isScrolling, onScrollIdle } from './scroll-idle';
+
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+// En pantallas chicas la red se dibuja una vez y queda fija (ahorra batería y CPU)
+const still = reduce || window.matchMedia('(max-width: 700px)').matches;
 const nets: Net[] = [];
 let raf = 0;
 let last = 0;
@@ -52,7 +56,7 @@ function readColors(): void {
 const linkDist = (n: Net) => Math.min(150, Math.max(96, n.w / 11));
 
 function seed(n: Net): void {
-    const count = Math.round(Math.min(72, Math.max(18, (n.w * n.h) / (n.w < 700 ? 26000 : 19000))));
+    const count = Math.round(Math.min(42, Math.max(14, (n.w * n.h) / (n.w < 700 ? 34000 : 28000))));
     n.stars = Array.from({ length: count }, () => {
         const a = Math.random() * Math.PI * 2;
         const v = 4 + Math.random() * 9; // px por segundo
@@ -70,7 +74,7 @@ function resize(n: Net): void {
     const rect = n.host.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width));
     const h = Math.max(1, Math.round(rect.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     if (w === n.w && h === n.h && dpr === n.dpr) return;
     const first = n.stars.length === 0;
     // Reubica proporcionalmente para que la red no "salte" al cambiar el tamaño
@@ -78,8 +82,8 @@ function resize(n: Net): void {
     n.w = w; n.h = h; n.dpr = dpr;
     n.canvas.width = Math.round(w * dpr);
     n.canvas.height = Math.round(h * dpr);
-    if (first || Math.abs(n.stars.length - (w * h) / 19000) > 30) seed(n);
-    if (reduce) draw(n, 0, 0);
+    if (first || Math.abs(n.stars.length - (w * h) / 28000) > 20) seed(n);
+    if (still) draw(n, 0, 0);
 }
 
 function step(n: Net, dt: number): void {
@@ -101,59 +105,84 @@ function step(n: Net, dt: number): void {
     }
 }
 
+// Las líneas y estrellas se agrupan en pocos niveles de opacidad: así cada cuadro son
+// unas 10 pasadas de dibujo en vez de una por línea.
+const LEVELS = 4;
+const buckets: number[][] = Array.from({ length: LEVELS * 2 }, () => []);
+
 function draw(n: Net, _t: number, _dt: number): void {
     const { ctx, stars, dpr, night, pointer } = n;
     const base = night ? '243,243,240' : ink;
     const glow = night ? '150,168,255' : accent;
     const max = linkDist(n);
+    const max2 = max * max;
     const lineA = night ? 0.22 : document.documentElement.dataset.theme === 'dark' ? 0.2 : 0.22;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, n.w, n.h);
     ctx.lineWidth = 0.7;
 
-    // Líneas de constelación entre estrellas cercanas
+    // Líneas de constelación entre estrellas cercanas (agrupadas por opacidad y color)
+    buckets.forEach((bk) => { bk.length = 0; });
     for (let i = 0; i < stars.length; i++) {
         const a = stars[i]!;
         for (let j = i + 1; j < stars.length; j++) {
             const b = stars[j]!;
             const dx = a.x - b.x, dy = a.y - b.y;
             const d2 = dx * dx + dy * dy;
-            if (d2 > max * max) continue;
+            if (d2 > max2) continue;
             const k = 1 - Math.sqrt(d2) / max;
-            const strong = a.bright || b.bright;
-            ctx.strokeStyle = `rgba(${strong ? glow : base},${(k * lineA * (strong ? 1.5 : 1)).toFixed(3)})`;
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            const lvl = Math.min(LEVELS - 1, Math.floor(k * LEVELS));
+            buckets[(a.bright || b.bright ? LEVELS : 0) + lvl]!.push(a.x, a.y, b.x, b.y);
         }
     }
+    buckets.forEach((bk, idx) => {
+        if (!bk.length) return;
+        const strong = idx >= LEVELS;
+        const k = ((idx % LEVELS) + 0.5) / LEVELS;
+        ctx.strokeStyle = `rgba(${strong ? glow : base},${(k * lineA * (strong ? 1.5 : 1)).toFixed(3)})`;
+        ctx.beginPath();
+        for (let q = 0; q < bk.length; q += 4) { ctx.moveTo(bk[q]!, bk[q + 1]!); ctx.lineTo(bk[q + 2]!, bk[q + 3]!); }
+        ctx.stroke();
+    });
 
     // Enlaces con el puntero
     if (pointer.on) {
         const pr = 180;
+        ctx.strokeStyle = `rgba(${glow},.28)`;
+        ctx.beginPath();
         for (const s of stars) {
             const dx = s.x - pointer.x, dy = s.y - pointer.y;
-            const d = Math.sqrt(dx * dx + dy * dy);
-            if (d > pr) continue;
-            ctx.strokeStyle = `rgba(${glow},${((1 - d / pr) * 0.45).toFixed(3)})`;
-            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
+            if (dx * dx + dy * dy > pr * pr) continue;
+            ctx.moveTo(s.x, s.y); ctx.lineTo(pointer.x, pointer.y);
         }
+        ctx.stroke();
     }
 
-    // Estrellas (las brillantes con halo de acento)
-    for (const s of stars) {
-        const tw = 0.55 + 0.45 * Math.sin(s.tw);
-        if (s.bright) {
-            ctx.fillStyle = `rgba(${glow},${(0.18 * tw).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 3.2, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = `rgba(${glow},${(0.65 + 0.35 * tw).toFixed(3)})`;
-        } else {
-            ctx.fillStyle = `rgba(${base},${((night ? 0.5 : 0.38) * tw + 0.12).toFixed(3)})`;
+    // Estrellas: halos y núcleos de las brillantes, y el resto en dos niveles de titileo
+    ctx.fillStyle = `rgba(${glow},.14)`;
+    ctx.beginPath();
+    for (const s of stars) if (s.bright) { ctx.moveTo(s.x + s.r * 3.2, s.y); ctx.arc(s.x, s.y, s.r * 3.2, 0, Math.PI * 2); }
+    ctx.fill();
+    ctx.fillStyle = `rgba(${glow},.9)`;
+    ctx.beginPath();
+    for (const s of stars) if (s.bright) { ctx.moveTo(s.x + s.r, s.y); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); }
+    ctx.fill();
+    for (const hi of [false, true]) {
+        ctx.fillStyle = `rgba(${base},${hi ? (night ? 0.62 : 0.5) : (night ? 0.3 : 0.22)})`;
+        ctx.beginPath();
+        for (const s of stars) {
+            if (s.bright || (Math.sin(s.tw) > 0) !== hi) continue;
+            ctx.moveTo(s.x + s.r, s.y); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         }
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fill();
     }
 }
 
 function frame(now: number): void {
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    // ~25 fps: el movimiento es lento y así cuesta menos de la mitad
+    if (isScrolling()) { raf = 0; last = 0; return; } // se reanuda con onScrollIdle
+    if (last && now - last < 40) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(0.08, last ? (now - last) / 1000 : 0.033);
     last = now;
     let any = false;
     for (const n of nets) {
@@ -167,7 +196,7 @@ function frame(now: number): void {
 }
 
 function kick(): void {
-    if (!reduce && !raf && !document.hidden && nets.some((n) => n.visible)) raf = requestAnimationFrame(frame);
+    if (!still && !raf && !document.hidden && !isScrolling() && nets.some((n) => n.visible)) raf = requestAnimationFrame(frame);
 }
 
 const io = new IntersectionObserver((entries) => {
@@ -185,12 +214,13 @@ const ro = new ResizeObserver((entries) => {
     });
 });
 
+onScrollIdle(() => kick());
 document.addEventListener('visibilitychange', () => {
     if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; last = 0; } else kick();
 });
 window.addEventListener('devline:theme', () => {
     readColors();
-    if (reduce) nets.forEach((n) => draw(n, 0, 0));
+    if (still) nets.forEach((n) => draw(n, 0, 0));
 });
 
 /** Agrega una red de constelaciones dentro de `holder` (posicionado y del tamaño de la sección). */
