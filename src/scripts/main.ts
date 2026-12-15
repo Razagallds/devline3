@@ -1,4 +1,5 @@
-/* DevLine — interacciones. Sin dependencias. Astro lo empaqueta como módulo (diferido). */
+/* DevLine — interacciones. Astro lo empaqueta como módulo (diferido). */
+import './loader'; // primero: pausa las animaciones mientras está la pantalla de carga
 import { trackEvent } from './analytics';
 
 interface ParallaxLayer {

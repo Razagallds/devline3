@@ -10,6 +10,7 @@
  * Sin JS o con "reducir movimiento" no corre: el CSS muestra el hero completo (ver main.ts).
  * En pantallas chicas el recorrido es más corto y hay menos partículas.
  */
+import './loader'; // primero: pausa las animaciones mientras está la pantalla de carga
 import { gsap } from 'gsap';
 
 const hero = document.querySelector<HTMLElement>('[data-hero-motion]');
