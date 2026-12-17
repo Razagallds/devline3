@@ -522,27 +522,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
     .work-grid > * { grid-column: span 6; }
     .work-grid > .work-card--lg { grid-column: span 7; }
     .work-grid > .work-card--sm { grid-column: span 5; }
-    .work-card--sm .work-card__media { aspect-ratio: 16 / 14.5; }
 }
-.work-card__link { display: block; }
+.work-card__link { display: flex; flex-direction: column; height: 100%; }
 .work-card__media {
     position: relative; border-radius: var(--radius);
     background: var(--paper-2); border: 1px solid var(--line);
     padding: clamp(18px, 3vw, 40px) clamp(18px, 3vw, 40px) 0;
-    aspect-ratio: 16 / 11;
 }
-.work-card--lg .work-card__media { aspect-ratio: 16 / 10.4; }
 .work-card__media .frame {
     border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0;
     transition: transform .8s var(--ease);
     box-shadow: 0 24px 50px -30px rgba(11, 15, 26, .4);
 }
-/* La captura se muestra completa: el marco toma la altura de la imagen y se centra en la tarjeta. */
-.work-card__media { display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(18px, 3vw, 40px); }
-.work-card__media .frame { flex: none; border-radius: 12px; border-bottom: 1px solid var(--line-2); }
+/* La captura se muestra completa y asoma desde abajo; en una fila, la tarjeta más baja crece por arriba. */
+.work-card__media { display: flex; flex-direction: column; justify-content: flex-end; flex: 1; overflow: hidden; }
+.work-card__media .frame { flex: none; }
 .work-card__media .frame img { display: block; width: 100%; height: auto; }
 .work-card__link:hover .work-card__media .frame { transform: translateY(-8px); }
-.work-card--mobile .work-card__media { padding: clamp(24px, 4vw, 48px) clamp(18px, 3vw, 32px) 0; justify-content: flex-start; overflow: hidden; }
+.work-card--mobile .work-card__media { padding: clamp(24px, 4vw, 48px) clamp(18px, 3vw, 32px) 0; min-height: clamp(280px, 30vw, 440px); }
 .phone-row { display: flex; justify-content: center; gap: clamp(10px, 1.6vw, 20px); height: 100%; }
 .phone-row .phone { width: 31%; flex: none; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; transition: transform .8s var(--ease); }
 .phone-row .phone img { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

@@ -190,8 +190,6 @@ if (!reduce) {
         ScrollTrigger.create({ trigger: el, start, once: true, onEnter: () => tl.play() });
 
     // Capturas con parallax: quedan un poco ampliadas para que al moverse no se vea el borde
-    const PARALLAX_SCALE = 1.08;
-    const hasParallax = (img: Element) => !small && !!img.closest('.frame') && !img.closest('[data-tour], .hero');
 
     const TITLES = '.section-head__title, .page-hero__title, .product-band__title, .cta__title, h2';
     const MEDIA = '.frame, .phone-row, .demo__media video, .demo__media img';
@@ -232,9 +230,9 @@ if (!reduce) {
                 gsap.set(m, { clipPath: 'inset(100% 0% 0% 0%)' });
                 tl.to(m, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut', clearProps: 'clipPath' }, 0.1 + k * 0.12);
                 if (img) {
-                    const end = hasParallax(img) ? PARALLAX_SCALE : 1;
-                    gsap.set(img, { scale: end + 0.16 });
-                    tl.to(img, { scale: end, duration: 1.6, ease: 'expo.out' }, 0.2 + k * 0.12);
+                    // Acercamiento de entrada que termina en tamaño real (scale 1) para no recortar bordes
+                    gsap.set(img, { scale: 1.12 });
+                    tl.to(img, { scale: 1, duration: 1.6, ease: 'expo.out', clearProps: 'transform' }, 0.2 + k * 0.12);
                 }
             });
         }
@@ -255,18 +253,6 @@ if (!reduce) {
         }
         onEnter(el, tl);
     });
-
-    // Parallax suave de las capturas mientras se hace scroll (solo escritorio)
-    if (!small) {
-        gsap.utils.toArray<HTMLElement>('main .frame img').forEach((img) => {
-            if (!hasParallax(img)) return;
-            if (!gsap.getProperty(img, 'scale') || gsap.getProperty(img, 'scale') === 1) gsap.set(img, { scale: PARALLAX_SCALE });
-            gsap.fromTo(img, { yPercent: -3.5 }, {
-                yPercent: 3.5, ease: 'none',
-                scrollTrigger: { trigger: img.closest('.frame') ?? img, start: 'top bottom', end: 'bottom top', scrub: true },
-            });
-        });
-    }
 
     // Las fuentes o imágenes que terminan de cargar cambian las alturas: recalcular
     window.addEventListener('load', () => ScrollTrigger.refresh());
