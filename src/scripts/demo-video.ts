@@ -1,23 +1,11 @@
 /**
- * Video de demostración de Nova POS: se reproduce solo (sin sonido) cuando entra en pantalla
- * y se pausa al salir. Con "reducir movimiento" no arranca solo: queda el póster y los controles.
+ * Video de demostración de Nova POS (narrado): no arranca solo, porque tiene voz.
+ * Si se está reproduciendo y sale de la pantalla, se pausa para no hablar "de fondo".
  */
 const video = document.querySelector<HTMLVideoElement>('[data-demo-video]');
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-if (video && !reduce.matches && 'IntersectionObserver' in window) {
-    let userPaused = false;
-    video.addEventListener('pause', () => { if (video.dataset.autoPausing !== '1') userPaused = true; });
-    video.addEventListener('play', () => { userPaused = false; });
-
+if (video && 'IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
-        if (!entry) return;
-        if (entry.isIntersecting) {
-            if (!userPaused) video.play().catch(() => { /* el navegador bloqueó el autoplay: quedan los controles */ });
-        } else if (!video.paused) {
-            video.dataset.autoPausing = '1';
-            video.pause();
-            delete video.dataset.autoPausing;
-        }
-    }, { threshold: 0.5 }).observe(video);
+        if (entry && !entry.isIntersecting && !video.paused) video.pause();
+    }, { threshold: 0.25 }).observe(video);
 }

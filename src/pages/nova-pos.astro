@@ -128,11 +128,11 @@ const page: PageMeta = {
     }, {
         '@type': 'VideoObject',
         name: 'Demo de Nova POS: una venta de principio a fin',
-        description: 'Grabación de Nova POS con datos de prueba: venta, cobro en efectivo con cálculo de IGV y vuelto, caja del turno y tablero de ventas.',
+        description: 'Recorrido narrado por Nova POS con datos de prueba: venta, cobro en efectivo con cálculo de IGV y vuelto, caja del turno y tablero de ventas.',
         thumbnailUrl: absUrl('/assets/img/work/nova-pos/demo-poster.webp'),
         contentUrl: absUrl('/assets/video/nova-pos-demo.mp4'),
-        uploadDate: '2026-12-09',
-        duration: 'PT21S',
+        uploadDate: '2026-12-17',
+        duration: 'PT2M15S',
         publisher: { '@id': orgId },
     }],
 };
@@ -212,19 +212,19 @@ const page: PageMeta = {
         <header class="section-head" data-reveal>
             <p class="section-head__index mono">03 <span>/</span> Demo</p>
             <h2 class="section-head__title" id="demo-title">Mira una venta de principio a fin.</h2>
-            <p class="section-head__lead">Grabación real de Nova POS con datos de prueba: se agregan cinco platos, se cobra en efectivo y el sistema calcula el IGV y el vuelto. Después, la caja del turno y el tablero de ventas.</p>
+            <p class="section-head__lead">Recorrido narrado por Nova POS con datos de prueba: se arma el pedido, se cobra en efectivo y el sistema calcula el IGV y el vuelto. Después, la caja del turno y el tablero de ventas. Activa el sonido para escuchar la explicación.</p>
         </header>
         <figure class="demo__media" data-reveal>
             <div class="frame frame--shadow">
                 <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Nova POS — Demo</span></div>
-                <video class="demo__video" controls muted loop playsinline preload="none" width="1280" height="800"
+                <video class="demo__video" controls playsinline preload="none" width="1920" height="1200"
                        poster="/assets/img/work/nova-pos/demo-poster.webp" data-demo-video
-                       aria-label="Demostración de Nova POS: venta, cobro con vuelto, caja y tablero de ventas">
+                       aria-label="Demostración narrada de Nova POS: venta, cobro con vuelto, caja y tablero de ventas">
                     <source src="/assets/video/nova-pos-demo.webm" type="video/webm" />
                     <source src="/assets/video/nova-pos-demo.mp4" type="video/mp4" />
                 </video>
             </div>
-            <figcaption class="demo__caption mono">21 s · sin sonido · datos de prueba</figcaption>
+            <figcaption class="demo__caption mono">2 min · con narración · datos de prueba</figcaption>
         </figure>
     </div>
 </section>
