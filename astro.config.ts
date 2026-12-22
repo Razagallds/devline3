@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import type { Plugin } from 'vite';
 import { site } from './src/config';
+import { csp } from './tools/csp';
 
 /**
  * En `npm run dev`, atiende POST /api/contacto y /api/chat con las mismas funciones que usan
@@ -42,5 +43,6 @@ export default defineConfig({
     // Páginas como archivos (servicios.html) + cleanUrls en Vercel = URLs sin barra final
     trailingSlash: 'never',
     build: { format: 'file' },
+    integrations: [csp()],
     vite: { plugins: [contactApiInDev()] },
 });

@@ -31,6 +31,8 @@ Otros comandos:
 astro.config.ts         Configuración de Astro (URLs sin barra final, formulario en modo dev)
 public/_redirects       Cloudflare: redirecciones 301 del sitio anterior
 public/_headers         Cloudflare: cabeceras de seguridad y caché
+wrangler.toml           Cloudflare: bindings (Workers AI) y variables que no son secretas
+tools/csp.ts            Agrega la Content-Security-Policy a dist/_headers en cada compilación
 functions/api/contacto.ts  Cloudflare Pages Function del formulario (llama a api/contacto.ts)
 api/contacto.ts         Lógica del formulario: validación, anti-spam, Resend, límite por IP
                         (la misma en Cloudflare, en `npm run dev` y en Vercel)
@@ -76,6 +78,8 @@ Plan gratuito: sin tarjeta, uso comercial permitido, ancho de banda ilimitado y 
      `UPSTASH_REDIS_REST_TOKEN`. Sin Redis, cada mensaje queda en los logs de la función
      (Pages → Functions → Real-time logs).
    - Opcional: `CONTACT_TO` y `CONTACT_FROM` si quieres cambiar el destinatario o el remitente.
+   - Las claves van siempre como *Secret* en el panel, nunca en `wrangler.toml` (el repositorio es público).
+     Lo que no es secreto (bindings y variables de texto) se define en `wrangler.toml`, no en el panel.
    Después de cambiar variables, vuelve a desplegar (Deployments → Retry deployment).
 4. **Custom domains → Set up a domain**: agrega el dominio y `www`. Si el DNS del dominio está en
    Cloudflare (recomendado, gratis), los registros y el certificado HTTPS se crean solos.
@@ -83,6 +87,9 @@ Plan gratuito: sin tarjeta, uso comercial permitido, ancho de banda ilimitado y 
    (plantilla "Redirect from WWW to root").
 5. **Metrics → Web Analytics → Enable**: cuenta las visitas, gratis y sin cookies.
 6. Cada `git push` a `main` publica el sitio; cada rama genera una vista previa en `*.pages.dev`.
+
+**Servicios externos:** la Content-Security-Policy solo permite cargar recursos del propio sitio. Si agregas
+un mapa, un video incrustado u otra analítica, añade su dominio en `tools/csp.ts` o el navegador lo bloqueará.
 
 **Dominio `.pe`:** se compra en un registrador acreditado por PUNTO.pe (Cloudflare no vende `.pe`).
 Luego, en Cloudflare **Add a domain** (plan Free) te da dos servidores de nombres

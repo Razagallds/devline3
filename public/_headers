@@ -1,9 +1,13 @@
 # Cloudflare Pages: cabeceras de seguridad y caché (equivalen a las de vercel.json).
+# La Content-Security-Policy no está aquí: la agrega tools/csp.ts en cada compilación.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000
+  Cross-Origin-Opener-Policy: same-origin
+  ! Access-Control-Allow-Origin
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
