@@ -1,0 +1,62 @@
+---
+/**
+ * Asistente de la web: botón flotante (encima del de WhatsApp) y ventana de chat.
+ * La lógica está en src/scripts/chat.ts y las respuestas las da /api/chat (api/chat.ts).
+ */
+import { site } from '../config';
+import { waLink } from '../lib/urls';
+
+const suggestions = [
+    '¿Cuánto cuesta una página web?',
+    '¿Qué es Nova POS?',
+    '¿Cuánto tarda un proyecto?',
+    '¿Trabajan fuera de Lima?',
+];
+---
+<div class="chatbot" data-chatbot data-lugar="asistente">
+    <button class="chatbot__launcher" type="button" aria-expanded="false" aria-controls="chatbot-panel" data-chat-open>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5Z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01"/></svg>
+        <span>Pregúntanos</span>
+    </button>
+
+    <section class="chatbot__panel" id="chatbot-panel" role="dialog" aria-label={`Asistente de ${site.name}`} hidden data-chat-panel>
+        <header class="chatbot__head">
+            <span class="chatbot__avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1Z"/></svg>
+            </span>
+            <div class="chatbot__title">
+                <strong>Asistente {site.name}</strong>
+                <span class="mono">Respuestas al instante · IA</span>
+            </div>
+            <button class="chatbot__icon-btn" type="button" aria-label="Nueva conversación" title="Nueva conversación" data-chat-reset>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>
+            </button>
+            <button class="chatbot__icon-btn" type="button" aria-label="Cerrar el asistente" data-chat-close>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </header>
+
+        <div class="chatbot__log" aria-live="polite" data-chat-log>
+            <div class="chatbot__msg chatbot__msg--bot">
+                Hola, soy el asistente de {site.name}. Te ayudo con dudas sobre nuestros servicios, precios referenciales y Nova POS. ¿Qué necesitas?
+            </div>
+            <div class="chatbot__chips" data-chat-chips>
+                {suggestions.map((s) => <button type="button" class="chatbot__chip" data-chat-suggest>{s}</button>)}
+            </div>
+        </div>
+
+        <form class="chatbot__form" data-chat-form>
+            <label class="sr-only" for="chatbot-input">Escribe tu pregunta</label>
+            <textarea id="chatbot-input" rows="1" maxlength="600" placeholder="Escribe tu pregunta…" autocomplete="off" data-chat-input></textarea>
+            <button class="chatbot__send" type="submit" aria-label="Enviar" data-chat-send>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+            </button>
+        </form>
+        <p class="chatbot__note">
+            Respuestas generadas con IA; pueden tener errores. Para cotizar,{' '}
+            <a href={waLink('Hola, vengo del asistente de la web y quiero cotizar un proyecto')} target="_blank" rel="noopener">escríbenos por WhatsApp</a>.
+        </p>
+    </section>
+</div>
+
+<script src="../scripts/chat.ts"></script>

@@ -182,7 +182,7 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
 }
 
 /** SHA-1 en hexadecimal (Web Crypto: existe en Node 18+ y en Cloudflare). La IP no se guarda en claro. */
-async function sha1(value: string): Promise<string> {
+export async function sha1(value: string): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(value));
     return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -243,7 +243,7 @@ async function sendMail(env: Env, local: boolean, mail: Mail): Promise<boolean> 
 type RedisCommand = (command: string[]) => Promise<unknown>;
 
 /** Cliente mínimo de la API REST de Upstash Redis / Vercel KV, o null si no está configurado. */
-function redisClient(env: Env): RedisCommand | null {
+export function redisClient(env: Env): RedisCommand | null {
     const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
     const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
     if (!url || !token) return null;
