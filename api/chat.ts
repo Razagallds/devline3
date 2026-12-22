@@ -12,11 +12,12 @@
  * Variables de entorno (Cloudflare Pages > Settings > Variables and Secrets):
  *   ANTHROPIC_API_KEY   opcional (como Secret). Clave de https://platform.claude.com: usa Claude
  *   CHAT_MODEL          opcional. Modelo de Claude; por defecto claude-opus-5-5
- *   AI                  binding de Workers AI (Settings > Bindings > Workers AI, nombre "AI"):
+ *   AI                  binding de Workers AI (definido en wrangler.toml):
  *                       se usa cuando no hay ANTHROPIC_API_KEY
  *   CHAT_WORKERS_MODEL  opcional. Modelo de Workers AI; por defecto @cf/meta/llama-3.3-70b-instruct-fp8-fast
  *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
- *                       opcionales: límite de mensajes por IP y por día (recomendado)
+ *                       opcionales: límite de mensajes por IP y por día exacto (sin Redis se
+ *                       cuenta en la memoria de la función, que es aproximado)
  *
  * Cuerpo: { messages: [{ role: 'user' | 'assistant', content: string }, ...] }, terminando en 'user'.
  * Respuesta: { reply: string } o { error: string } con el código HTTP correspondiente.
@@ -31,6 +32,7 @@ import { projectEntries } from '../src/data/projects.js';
 import { rubros } from '../src/data/rubros.js';
 import { formatSoles, serviceEntries } from '../src/data/services.js';
 import { team } from '../src/data/team.js';
+import { allowed, clientIp, isSameOrigin, readBody } from '../src/lib/request.js';
 import { redisClient, sha1, type Env } from './contacto.js';
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
@@ -38,8 +40,9 @@ const DEFAULT_WORKERS_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_TURNS = 16; // mensajes por conversación (usuario + asistente)
 const MAX_USER_CHARS = 600; // por mensaje del visitante
 const MAX_TOTAL_CHARS = 12_000; // toda la conversación
-const RATE_PER_HOUR = 30; // mensajes por hora y por IP (con Redis)
-const RATE_PER_DAY = 400; // mensajes por día en toda la web (con Redis): tope de gasto
+const MAX_BODY = 64 * 1024; // bytes de la petición completa
+const RATE_PER_HOUR = 30; // mensajes por hora y por IP
+const RATE_PER_DAY = 400; // mensajes por día en toda la web: tope de gasto (exacto solo con Redis)
 
 const FALLBACK_REPLY = `Ahora no puedo responder. Escríbenos por WhatsApp al ${site.phone} y te atendemos directamente.`;
 
@@ -62,14 +65,15 @@ export function POST(request: Request): Promise<Response> {
 
 export async function handlePost(request: Request, env: ChatEnv): Promise<Response> {
     // Solo desde la propia web: otro sitio no puede usar el asistente (y gastar la clave)
-    const origin = request.headers.get('origin');
-    if (origin && new URL(origin).host !== new URL(request.url).host) {
+    if (!isSameOrigin(request)) {
         return json({ error: 'Origen no permitido.' }, 403);
     }
 
     let body: unknown;
     try {
-        body = await request.json();
+        const bytes = await readBody(request, MAX_BODY);
+        if (!bytes) return json({ error: 'La conversación es muy larga. Empieza una nueva.' }, 413);
+        body = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
         return json({ error: 'Mensaje no válido.' }, 400);
     }
@@ -86,27 +90,16 @@ export async function handlePost(request: Request, env: ChatEnv): Promise<Respon
         return json({ error: FALLBACK_REPLY }, 503);
     }
 
-    // --- Límites (solo si hay Redis configurado): por IP y por día en toda la web
+    // --- Límites: por IP y por día en toda la web
     const redis = redisClient(env);
-    if (redis) {
-        const ip = request.headers.get('cf-connecting-ip')
-            || (request.headers.get('x-forwarded-for') ?? '').split(',')[0]!.trim()
-            || 'desconocida';
-        const now = Date.now();
-        const ipKey = `chat:ip:${await sha1(ip)}:${Math.floor(now / 3_600_000)}`;
-        const dayKey = `chat:dia:${new Date(now).toISOString().slice(0, 10)}`;
-        try {
-            const [perIp, perDay] = await Promise.all([redis(['INCR', ipKey]), redis(['INCR', dayKey])]);
-            await Promise.all([redis(['EXPIRE', ipKey, '3600']), redis(['EXPIRE', dayKey, '172800'])]);
-            if (Number(perIp) > RATE_PER_HOUR) {
-                return json({ error: `Enviaste muchos mensajes seguidos. Inténtalo en un rato o escríbenos por WhatsApp al ${site.phone}.` }, 429);
-            }
-            if (Number(perDay) > RATE_PER_DAY) {
-                return json({ error: FALLBACK_REPLY }, 429);
-            }
-        } catch (err) {
-            console.error('[chat] Redis no respondió; se continúa sin límite', err);
-        }
+    const now = Date.now();
+    const ipKey = `chat:ip:${await sha1(clientIp(request))}:${Math.floor(now / 3_600_000)}`;
+    if (!(await allowed(redis, ipKey, RATE_PER_HOUR, 3600))) {
+        return json({ error: `Enviaste muchos mensajes seguidos. Inténtalo en un rato o escríbenos por WhatsApp al ${site.phone}.` }, 429);
+    }
+    // Después del límite por IP, para que una sola conexión no agote el tope de todos
+    if (!(await allowed(redis, `chat:dia:${new Date(now).toISOString().slice(0, 10)}`, RATE_PER_DAY, 172_800))) {
+        return json({ error: FALLBACK_REPLY }, 429);
     }
 
     return apiKey ? askClaude(apiKey, env, messages) : askWorkersAI(env.AI!, env, messages);
@@ -207,7 +200,7 @@ function parseMessages(body: unknown): ChatMessage[] {
 }
 
 function json(data: unknown, status: number, headers: Record<string, string> = {}): Response {
-    return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+    return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
 }
 
 // ------------------------------------------------------------------ conocimiento del asistente

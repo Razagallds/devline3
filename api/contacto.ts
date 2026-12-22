@@ -12,18 +12,21 @@
  *   RESEND_API_KEY            obligatoria en producción (envío del correo)
  *   CONTACT_TO, CONTACT_FROM  opcionales (por defecto, los de src/config.ts)
  *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN (o KV_REST_API_URL / KV_REST_API_TOKEN)
- *                             opcionales: límite por IP y respaldo de mensajes
+ *                             opcionales: límite por IP exacto (sin Redis es aproximado) y
+ *                             respaldo de mensajes
  *
  * Los imports llevan extensión .js porque Vercel ejecuta la función como módulo ES.
  */
 import { site } from '../src/config.js';
 import { demoRubros } from '../src/data/demo.js';
 import { services } from '../src/data/services.js';
+import { allowed, clientIp, isSameOrigin, readBody, refund, type RedisCommand } from '../src/lib/request.js';
 
 const OK_MSG = 'Mensaje enviado. Te responderemos en menos de 24 horas hábiles.';
 const DEMO = 'nova-pos-demo';
 const OK_DEMO_MSG = 'Solicitud recibida. Te escribimos por WhatsApp en menos de 24 horas hábiles para coordinar tu demo.';
 const RATE_LIMIT = 5; // envíos por hora y por IP
+const MAX_BODY = 64 * 1024; // bytes del formulario completo
 
 /** Tipos de proyecto válidos: slug => nombre visible. */
 const TIPOS: Record<string, string> = {
@@ -42,7 +45,7 @@ function respond(ok: boolean, message: string, status: number, json: boolean, ba
     if (json) {
         return Response.json(
             { success: ok, message },
-            { status, headers: { 'Cache-Control': 'no-store' } },
+            { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } },
         );
     }
     return new Response(null, {
@@ -68,9 +71,20 @@ export function POST(request: Request): Promise<Response> {
 export async function handlePost(request: Request, env: Env): Promise<Response> {
     const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
 
+    // Otro sitio no puede enviar el formulario a nombre de sus visitantes. Sin Origin se acepta:
+    // algunos navegadores antiguos no lo mandan al enviar un formulario sin JavaScript.
+    if (!isSameOrigin(request, { allowMissing: true })) {
+        return respond(false, 'Origen no permitido.', 403, true);
+    }
+
     let data: FormData;
     try {
-        data = await request.formData();
+        const body = await readBody(request, MAX_BODY);
+        if (!body) return respond(false, 'El mensaje es demasiado grande.', 413, wantsJson, BACK_CONTACT);
+        // Se arma de nuevo con el cuerpo ya medido para que lo interprete el parser estándar
+        data = await new Response(body, {
+            headers: { 'Content-Type': request.headers.get('content-type') ?? '' },
+        }).formData();
     } catch {
         return respond(false, 'No pudimos leer el formulario.', 400, wantsJson, BACK_CONTACT);
     }
@@ -100,7 +114,7 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
     if (isDemo) {
         // Demo de Nova POS: el teléfono (WhatsApp) es obligatorio y el mensaje, opcional
         const rubro = oneLine(field('rubro', 40));
-        const rubroNombre = demoRubros[rubro as keyof typeof demoRubros];
+        const rubroNombre = Object.hasOwn(demoRubros, rubro) ? demoRubros[rubro as keyof typeof demoRubros] : undefined;
         if (nombre === '') return fail('Escribe tu nombre.', 422);
         if (telefono.replace(/\D/g, '').length < 7) return fail('Escribe tu número de WhatsApp para coordinar la demo.', 422);
         if (!rubroNombre) return fail('Selecciona el rubro de tu negocio.', 422);
@@ -111,22 +125,17 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
     if (!isEmail(email)) {
         return fail('El correo no parece válido. Revísalo, por favor.', 422);
     }
-    const tipoNombre = TIPOS[tipo];
+    // hasOwn: "constructor" y similares existen en todo objeto y no son tipos de proyecto
+    const tipoNombre = Object.hasOwn(TIPOS, tipo) ? TIPOS[tipo] : undefined;
     if (!tipoNombre) {
         return fail('Selecciona el tipo de proyecto.', 422);
     }
 
-    // --- Límite por IP (solo si hay Redis configurado)
+    // --- Límite por IP
     const redis = redisClient(env);
-    const ip = request.headers.get('cf-connecting-ip')
-        || (request.headers.get('x-forwarded-for') ?? '').split(',')[0]!.trim()
-        || 'desconocida';
-    const rateKey = `contacto:ip:${await sha1(ip)}:${Math.floor(Date.now() / 3_600_000)}`;
-    if (redis) {
-        const count = Number(await redis(['GET', rateKey]).catch(() => 0)) || 0;
-        if (count >= RATE_LIMIT) {
-            return fail('Recibimos varios mensajes desde tu conexión. Inténtalo más tarde o escríbenos por WhatsApp.', 429);
-        }
+    const rateKey = `contacto:ip:${await sha1(clientIp(request))}:${Math.floor(Date.now() / 3_600_000)}`;
+    if (!(await allowed(redis, rateKey, RATE_LIMIT, 3600))) {
+        return fail('Recibimos varios mensajes desde tu conexión. Inténtalo más tarde o escríbenos por WhatsApp.', 429);
     }
 
     // --- Respaldo (por si el correo falla): Redis si existe; si no, los logs de la función
@@ -169,13 +178,9 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
     });
 
     if (!sent) {
+        // Solo los envíos exitosos cuentan para el límite por IP
+        await refund(redis, rateKey);
         return fail(`No pudimos enviar tu mensaje en este momento. Escríbenos por WhatsApp al ${site.phone}.`, 500);
-    }
-
-    // Solo los envíos exitosos cuentan para el límite por IP
-    if (redis) {
-        await redis(['INCR', rateKey]).catch(() => undefined);
-        await redis(['EXPIRE', rateKey, '3600']).catch(() => undefined);
     }
 
     return respond(true, okMsg, 200, wantsJson, back);
@@ -239,8 +244,6 @@ async function sendMail(env: Env, local: boolean, mail: Mail): Promise<boolean> 
         return false;
     }
 }
-
-type RedisCommand = (command: string[]) => Promise<unknown>;
 
 /** Cliente mínimo de la API REST de Upstash Redis / Vercel KV, o null si no está configurado. */
 export function redisClient(env: Env): RedisCommand | null {
