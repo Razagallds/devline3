@@ -209,7 +209,10 @@ function json(data: unknown, status: number, headers: Record<string, string> = {
 const WORKERS_EXTRA = `
 ## Recordatorio final
 Responde SIEMPRE en español, en un máximo de 120 palabras, solo con datos de este mensaje. Si no está aquí, dilo y ofrece WhatsApp (${site.phone}).
-Nunca confirmes una integración, marca o función que no esté escrita arriba con su nombre: responde "No tengo ese dato confirmado" y deriva al equipo.`;
+Nunca confirmes una integración, marca o función que no esté escrita arriba con su nombre. Ejemplos:
+- "¿Se conecta con Shopify?" -> "No tengo confirmada una integración con Shopify. El equipo puede evaluarla: escríbenos por WhatsApp al ${site.phone}."
+- "¿Funciona con SAP o Rappi?" -> "No tengo confirmadas esas integraciones. El equipo puede evaluar tu caso por WhatsApp al ${site.phone}."
+- "¿Puedo cobrar con Yape?" -> "Sí, en la caja de Nova POS registras cobros en efectivo, tarjeta, transferencia, Yape o Plin."`;
 
 const list = (items: readonly string[]): string => items.map((i) => `  - ${i}`).join('\n');
 
@@ -280,6 +283,8 @@ ${projectsText}
 ## Nova POS (página: /nova-pos)
 Punto de venta web para negocios peruanos. En la caja se registran cobros en efectivo, tarjeta, transferencia, Yape o Plin. Funciones:
 ${features.map(([name, items]) => `- ${name}: ${items.join(', ')}`).join('\n')}
+
+Conexiones confirmadas de Nova POS (lista completa): SUNAT, consulta RUC/DNI, ticketeras térmicas, lectores de código de barras y Excel. No hay ninguna otra confirmada.
 
 Por rubro, todos los planes traen los módulos del tipo de negocio:
 ${rubros.map((r) => `- ${r.name} (${r.examples}): ${r.items.join(', ')}`).join('\n')}
