@@ -1,5 +1,8 @@
 /**
- * POST /api/chat: asistente de la web. Responde preguntas sobre DevLine y Nova POS con Claude.
+ * POST /api/chat: asistente de la web. Responde preguntas sobre DevLine y Nova POS con IA.
+ *
+ * Proveedor: Claude si hay ANTHROPIC_API_KEY; si no, Workers AI de Cloudflare (gratis dentro de
+ * su cuota diaria, útil para pruebas). Las reglas, el conocimiento y los límites son los mismos.
  *
  * Funciona en Cloudflare Pages (functions/api/chat.ts) y en `npm run dev` (astro.config.ts),
  * igual que api/contacto.ts. Lo que sabe el asistente se arma con los mismos datos que muestra
@@ -7,8 +10,11 @@
  * próximo despliegue.
  *
  * Variables de entorno (Cloudflare Pages > Settings > Variables and Secrets):
- *   ANTHROPIC_API_KEY   obligatoria (como Secret). Clave de https://platform.claude.com
+ *   ANTHROPIC_API_KEY   opcional (como Secret). Clave de https://platform.claude.com: usa Claude
  *   CHAT_MODEL          opcional. Modelo de Claude; por defecto claude-opus-5-5
+ *   AI                  binding de Workers AI (Settings > Bindings > Workers AI, nombre "AI"):
+ *                       se usa cuando no hay ANTHROPIC_API_KEY
+ *   CHAT_WORKERS_MODEL  opcional. Modelo de Workers AI; por defecto @cf/meta/llama-3.3-70b-instruct-fp8-fast
  *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
  *                       opcionales: límite de mensajes por IP y por día (recomendado)
  *
@@ -28,6 +34,7 @@ import { team } from '../src/data/team.js';
 import { redisClient, sha1, type Env } from './contacto.js';
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
+const DEFAULT_WORKERS_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_TURNS = 16; // mensajes por conversación (usuario + asistente)
 const MAX_USER_CHARS = 600; // por mensaje del visitante
 const MAX_TOTAL_CHARS = 12_000; // toda la conversación
@@ -38,6 +45,13 @@ const FALLBACK_REPLY = `Ahora no puedo responder. Escríbenos por WhatsApp al ${
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
+/** Binding de Workers AI (solo lo que se usa aquí). */
+interface WorkersAI {
+    run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+/** Variables de texto + el binding de Workers AI, que en Cloudflare llega en el mismo objeto. */
+export type ChatEnv = Env & { AI?: WorkersAI };
+
 export function GET(): Response {
     return json({ error: 'Método no permitido.' }, 405, { Allow: 'POST' });
 }
@@ -46,7 +60,7 @@ export function POST(request: Request): Promise<Response> {
     return handlePost(request, typeof process === 'undefined' ? {} : process.env);
 }
 
-export async function handlePost(request: Request, env: Env): Promise<Response> {
+export async function handlePost(request: Request, env: ChatEnv): Promise<Response> {
     // Solo desde la propia web: otro sitio no puede usar el asistente (y gastar la clave)
     const origin = request.headers.get('origin');
     if (origin && new URL(origin).host !== new URL(request.url).host) {
@@ -67,8 +81,8 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
     }
 
     const apiKey = env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-        console.error('[chat] falta la variable ANTHROPIC_API_KEY');
+    if (!apiKey && !env.AI) {
+        console.error('[chat] no hay proveedor: falta ANTHROPIC_API_KEY o el binding "AI" de Workers AI');
         return json({ error: FALLBACK_REPLY }, 503);
     }
 
@@ -95,6 +109,11 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
         }
     }
 
+    return apiKey ? askClaude(apiKey, env, messages) : askWorkersAI(env.AI!, env, messages);
+}
+
+/** Respuesta con Claude (API de Anthropic). */
+async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Promise<Response> {
     const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 45_000 });
     try {
         const response = await client.beta.messages.create({
@@ -130,6 +149,36 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
     }
 }
 
+/**
+ * Respuesta con Workers AI (modelos abiertos en la red de Cloudflare). Formato de chat estándar:
+ * { messages: [{ role: 'system' | 'user' | 'assistant', content }] } -> { response: string }.
+ */
+async function askWorkersAI(ai: WorkersAI, env: Env, messages: ChatMessage[]): Promise<Response> {
+    const model = env.CHAT_WORKERS_MODEL || DEFAULT_WORKERS_MODEL;
+    try {
+        const result = await ai.run(model, {
+            messages: [{ role: 'system', content: SYSTEM_PROMPT + WORKERS_EXTRA }, ...messages],
+            max_tokens: 700,
+            temperature: 0.3,
+        });
+        const reply = textFrom(result);
+        if (!reply) console.error(`[chat] Workers AI (${model}) no devolvió texto`, JSON.stringify(result).slice(0, 300));
+        return json({ reply: reply || FALLBACK_REPLY }, 200);
+    } catch (err) {
+        // Incluye cuota diaria agotada y modelo inexistente: el mensaje queda en los logs de Cloudflare
+        console.error(`[chat] error de Workers AI (${model})`, err);
+        return json({ error: FALLBACK_REPLY }, 502);
+    }
+}
+
+/** Texto de la respuesta de Workers AI: { response } en los modelos clásicos, o formato OpenAI. */
+function textFrom(result: unknown): string {
+    const r = result as { response?: unknown; choices?: { message?: { content?: unknown } }[] } | null;
+    if (typeof r?.response === 'string') return r.response.trim();
+    const content = r?.choices?.[0]?.message?.content;
+    return typeof content === 'string' ? content.trim() : '';
+}
+
 /** Valida la conversación que manda el navegador (no se confía en nada que venga de afuera). */
 function parseMessages(body: unknown): ChatMessage[] {
     const raw = (body as { messages?: unknown } | null)?.messages;
@@ -162,6 +211,11 @@ function json(data: unknown, status: number, headers: Record<string, string> = {
 }
 
 // ------------------------------------------------------------------ conocimiento del asistente
+
+/** Recordatorio para los modelos abiertos, que tienden a alargarse o cambiar de idioma. */
+const WORKERS_EXTRA = `
+## Recordatorio final
+Responde SIEMPRE en español, en un máximo de 120 palabras, solo con datos de este mensaje. Si no está aquí, dilo y ofrece WhatsApp (${site.phone}).`;
 
 const list = (items: readonly string[]): string => items.map((i) => `  - ${i}`).join('\n');
 

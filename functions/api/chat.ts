@@ -1,14 +1,13 @@
 /**
  * Cloudflare Pages Function: POST /api/chat (asistente de la web).
  * La lógica está en api/chat.ts; aquí solo se le pasan las variables del proyecto
- * (Settings → Variables and Secrets: ANTHROPIC_API_KEY como Secret).
+ * (ANTHROPIC_API_KEY como Secret para usar Claude, o el binding "AI" de Workers AI).
  */
-import { GET, handlePost } from '../../api/chat';
-import type { Env } from '../../api/contacto';
+import { GET, handlePost, type ChatEnv } from '../../api/chat';
 
 interface PagesContext {
     request: Request;
-    env: Env;
+    env: ChatEnv;
 }
 
 export const onRequestPost = ({ request, env }: PagesContext): Promise<Response> => handlePost(request, env);
