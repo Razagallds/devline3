@@ -6,7 +6,7 @@
  * 2. Ambiente (en bucle, solo mientras el hero está a la vista): las estrellas titilan y unas
  *    partículas recorren las órbitas.
  * 3. Scroll: el hero queda fijo (CSS, `.hero-track`) y las manos avanzan con el scroll: se acercan,
- *    encienden la energía y sueltan el neutrón, que baja hasta "Servicios". Ver `film()`.
+ *    forman la energía y sueltan el neutrón, que baja hasta "Servicios". Ver `film()`.
  *
  * Sin JS o con "reducir movimiento" no corre: el CSS muestra el hero completo (ver main.ts).
  * En pantallas chicas hay menos partículas y los fotogramas son más livianos.
@@ -17,6 +17,17 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createNeutron } from './neutron';
 
 gsap.registerPlugin(ScrollTrigger);
+
+/** Video de las manos (tools/build-film.py). Va aquí arriba porque `film()` se llama al cargar. */
+const FILM = {
+    dir: '/assets/img/hero/film2',
+    d: { count: 106, fps: 16, w: 1440, h: 810 },
+    m: { count: 53, fps: 8, w: 960, h: 540 },
+    /** Momento (s) en el que la página se suelta: la esfera ya va cayendo. */
+    unpin: 4.75,
+    /** Esfera del video: [segundo, altura del centro (0–1), radio (en anchos)]. Siempre en x = 0,5. */
+    orb: [[1.5, 0.5, 0], [1.8, 0.5, 0.022], [2.4, 0.5, 0.045], [3.2, 0.5, 0.064], [4.2, 0.51, 0.071], [4.45, 0.535, 0.071], [4.7, 0.61, 0.071], [5.05, 0.725, 0.071], [5.35, 0.88, 0.071], [5.6, 1.08, 0.071]],
+} as const;
 
 const hero = document.querySelector<HTMLElement>('[data-hero-motion]');
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -119,7 +130,6 @@ if (hero && !reduce) {
  * con un solo juego de imágenes. Sin WebGL queda la imagen inicial.
  */
 function film(root: HTMLElement): void {
-    const SETS = { d: { count: 120, w: 1440, h: 810 }, m: { count: 60, w: 960, h: 540 } } as const;
     const box = root.querySelector<HTMLElement>('.hero__film');
     const track = root.closest<HTMLElement>('.hero-track');
     const canvas = box?.querySelector('canvas');
@@ -130,7 +140,7 @@ function film(root: HTMLElement): void {
 
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
     const set = saveData || window.matchMedia('(max-width: 700px)').matches ? 'm' : 'd';
-    const { count, w, h } = SETS[set];
+    const { count, fps, w, h } = FILM[set];
     canvas.width = w;
     canvas.height = h;
     const paint = painter(canvas);
@@ -143,9 +153,9 @@ function film(root: HTMLElement): void {
     let drawn = '';
     let stopped = false;
 
-    /** Fotograma pedido (0–1 del video) o, si no llegó todavía, el más cercano. */
+    /** Fotograma del segundo pedido o, si no llegó todavía, el más cercano. */
     const nearest = (at: number): number => {
-        const want = Math.round(at * (count - 1));
+        const want = Math.min(count - 1, Math.max(0, Math.round(at * fps)));
         for (let d = 0; d < count; d++) {
             if (frames[want - d]) return want - d;
             if (frames[want + d]) return want + d;
@@ -154,11 +164,9 @@ function film(root: HTMLElement): void {
     };
 
     // ---------- Recorrido ----------
-    // Hasta RELEASE corre el video completo. Después las manos se separan (el comienzo del video, al
-    // revés), la esfera del video se borra y en su lugar baja el neutrón.
-    const RELEASE = 0.74;
-    const OPEN = 46 / 119; // fotograma con la misma postura que el último: desde ahí se abren
-    const CROSS = 0.16; // tramo en el que se funde el final del video con ese fotograma
+    // Mientras el hero está fijo corre el video hasta `unpin`; el resto sigue al bajar la página.
+    // Cuando la esfera se desprende de los dedos, el neutrón (neutron.ts) toma su lugar: la del video
+    // se borra y queda solo su estela.
     const neutron = createNeutron();
     const index = document.querySelector<HTMLElement>('#servicios .section-head__index');
     const dot = document.createElement('span');
@@ -169,6 +177,7 @@ function film(root: HTMLElement): void {
     let pinned = 1; // scroll en el que el hero se suelta
     let landing = 2; // scroll en el que el neutrón aterriza
     let radius = 60;
+    let area: Area = { foot: 0.8, text: [2, 2, 2, 2] };
     const clamp = gsap.utils.clamp(0, 1);
     const smooth = (t: number) => t * t * (3 - 2 * t);
     const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -178,27 +187,47 @@ function film(root: HTMLElement): void {
         const top = track.getBoundingClientRect().top;
         const target = index ? dot.getBoundingClientRect().top - top : pinned + window.innerHeight;
         landing = Math.max(pinned + 1, target - window.innerHeight * 0.6);
-        radius = box.offsetWidth * 0.0425;
+        radius = box.offsetWidth * 0.071;
         neutron?.size(radius);
+        // offset*: posiciones sin las transformaciones de la intro ni del puntero
+        const place = (el: HTMLElement | null): [x: number, y: number] => {
+            let x = 0, y = 0;
+            for (let e = el; e && e !== root; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; }
+            return [x, y];
+        };
+        const lead = root.querySelector<HTMLElement>('.hero__lead')!;
+        const clients = root.querySelector<HTMLElement>('.hero__clients')!;
+        const [bx, by] = place(box).map((v, i) => v - (i ? box.offsetHeight : box.offsetWidth) / 2) as [number, number]; // translate: -50% -50%
+        const u = (x: number) => (x - bx) / box.offsetWidth;
+        const v = (y: number) => (y - by) / box.offsetHeight;
+        const [lx, ly] = place(lead);
+        area = { foot: v(place(clients)[1]), text: [u(lx), v(ly), u(lx + lead.offsetWidth), v(ly + lead.offsetHeight)] };
+        drawn = '';
+    };
+
+    /** Altura y radio de la esfera del video en el segundo `t`. */
+    const orbAt = (t: number): [y: number, r: number] => {
+        const k = FILM.orb.findIndex((o) => o[0] > t);
+        if (k === 0) return [0.5, 0];
+        const [a, b] = k < 0 ? [FILM.orb.at(-1)!, FILM.orb.at(-1)!] : [FILM.orb[k - 1]!, FILM.orb[k]!];
+        const f = a === b ? 0 : (t - a[0]) / (b[0] - a[0]);
+        return [mix(a[1], b[1], f), mix(a[2], b[2], f)];
     };
 
     const draw = () => {
         if (stopped) return;
         const light = document.documentElement.dataset.theme !== 'dark';
-        const p = state.y / pinned;
-        const q = clamp((p - RELEASE) / (1 - RELEASE)); // 0–1: las manos sueltan el neutrón
-        const letGo = neutron ? q : 0;
-        const a = nearest(letGo < CROSS ? clamp(p / RELEASE) : OPEN * (1 - smooth(clamp((letGo - 0.2) / 0.7))));
-        const b = nearest(OPEN);
-        const fade = letGo < CROSS ? smooth(letGo / CROSS) : 0;
+        const vh = window.innerHeight;
+        const t = state.y < pinned
+            ? (state.y / pinned) * FILM.unpin
+            : mix(FILM.unpin, count / fps, clamp((state.y - pinned) / (vh * 0.8)));
+        const a = nearest(t);
         if (a >= 0) {
-            const hole = letGo > 0 ? mix(0.052, 0.012, smooth(letGo)) * clamp(letGo / 0.06) : 0;
-            // Modo claro: radio que se ve como luz (nada al inicio, la esfera, y toda la explosión)
-            const t = a / (count - 1);
-            const lit = letGo > 0 ? 0.048 * (1 - smooth(clamp((letGo - CROSS) / 0.3))) : 0.048 * smooth(clamp((t - 0.02) / 0.1)) + 0.066 * smooth(clamp((t - 0.42) / 0.07)) * (1 - smooth(clamp((t - 0.58) / 0.13)));
-            const key = `${a}|${b}|${fade.toFixed(2)}|${hole.toFixed(4)}|${light}`;
+            const [cy, r] = orbAt(a / fps);
+            const hole = neutron && a / fps > 4.35 ? r * 1.12 : 0;
+            const key = `${a}|${light}|${hole > 0}`;
             if (key !== drawn) {
-                paint(frames[a]!, frames[b]!, fade, hole, lit, light);
+                paint(frames[a]!, cy, r, hole, light, area);
                 drawn = key;
                 box.classList.add('is-on');
             }
@@ -208,26 +237,23 @@ function film(root: HTMLElement): void {
         if (!neutron) return;
         const done = state.y >= landing - 1;
         dot.classList.toggle('is-on', done);
-        if (q <= 0 || done) { neutron.hide(); return; }
+        const alpha = clamp((t - 4.2) / 0.15);
+        if (alpha <= 0 || done) { neutron.hide(); return; }
         const film = box.getBoundingClientRect();
-        const vh = window.innerHeight;
-        const low = vh * 0.8;
-        const x0 = film.left + film.width / 2;
+        const at = (sec: number) => film.top + film.height * orbAt(sec)[0];
         if (state.y < pinned) {
-            // Se desprende: baja cada vez más rápido
-            const from = film.top + film.height * 0.6;
-            const f = clamp((q - 0.18) / 0.82) ** 2;
-            neutron.move(x0, mix(from, Math.max(low, from), f), radius * mix(1, 0.8, f), f, clamp(q / 0.06));
+            // Sigue exactamente a la esfera del video, que ya se desprendió
+            neutron.move(film.left + film.width / 2, at(t), radius, clamp((t - 4.4) / 0.35) * 0.5, alpha);
         } else {
-            // Baja con la página y termina junto al número de la sección
+            // Baja con la página, se achica y termina junto al número de la sección
             const f = (state.y - pinned) / (landing - pinned);
             const end = dot.getBoundingClientRect();
-            const near = smooth(clamp((f - 0.45) / 0.55));
-            const y0 = Math.max(low, vh * 0.8);
+            const near = smooth(clamp((f - 0.4) / 0.6));
+            const from = at(FILM.unpin) - root.getBoundingClientRect().top + Math.min(0, vh - root.offsetHeight); // donde estaba al soltarse la página
             neutron.move(
                 mix(window.innerWidth / 2, end.left + end.width / 2, near),
-                mix(y0, end.top + end.height / 2, smooth(clamp((f - 0.6) / 0.4))),
-                mix(radius * 0.8, end.width / 2, near), mix(1, 0.25, near), 1,
+                mix(mix(from, vh * 0.8, smooth(clamp(f / 0.4))), end.top + end.height / 2, smooth(clamp((f - 0.6) / 0.4))),
+                mix(mix(radius, radius * 0.62, smooth(clamp(f / 0.4))), end.width / 2, near), mix(0.5 + 0.5 * clamp(f / 0.2), 0.25, near), 1,
             );
         }
     };
@@ -243,7 +269,7 @@ function film(root: HTMLElement): void {
         while (order.length && !stopped) {
             const i = order.shift()!;
             const img = new Image();
-            img.src = `/assets/img/hero/film/${set}/${String(i).padStart(3, '0')}.webp`;
+            img.src = `${FILM.dir}/${set}/${String(i).padStart(3, '0')}.webp`;
             try {
                 await img.decode();
                 frames[i] = img;
@@ -261,12 +287,14 @@ function film(root: HTMLElement): void {
     });
 }
 
+/** Zonas del hero en coordenadas del lienzo (0–1): dónde empiezan los clientes y dónde está el párrafo. */
+interface Area { foot: number; text: [x0: number, y0: number, x1: number, y1: number] }
+
 /**
- * Prepara WebGL y devuelve la función que pinta un fotograma sin su fondo negro: `b` se funde sobre
- * `a` según `fade`, y `hole` borra la esfera del centro (radio, en anchos del lienzo).
- * `lit` es el radio que en modo claro se dibuja como luz y no como tinta.
+ * Prepara WebGL y devuelve la función que pinta un fotograma sin su fondo negro. `cy` y `r` ubican la
+ * esfera (en modo claro se dibuja como luz y no como tinta) y `hole` la borra. Radios en anchos del lienzo.
  */
-function painter(canvas: HTMLCanvasElement): ((a: HTMLImageElement, b: HTMLImageElement, fade: number, hole: number, lit: number, light: boolean) => void) | null {
+function painter(canvas: HTMLCanvasElement): ((img: HTMLImageElement, cy: number, r: number, hole: number, light: boolean, area: Area) => void) | null {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     if (!gl) return null;
     const shader = (type: number, src: string) => {
@@ -282,21 +310,27 @@ function painter(canvas: HTMLCanvasElement): ((a: HTMLImageElement, b: HTMLImage
     // Oscuro: el brillo se vuelve transparencia. Claro: lo brillante se vuelve tinta oscura del mismo tono
     // (las líneas quedan definidas sobre papel) y solo el centro de la energía sigue siendo luz.
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `
-        precision mediump float; varying vec2 uv; uniform sampler2D ta, tb; uniform float light, fade, hole, lit;
+        precision mediump float; varying vec2 uv; uniform sampler2D ta; uniform float light, cy, r, hole, foot; uniform vec4 text;
         void main() {
-            vec3 a = mix(texture2D(ta, uv).rgb, texture2D(tb, uv).rgb, fade);
+            vec3 a = texture2D(ta, uv).rgb;
             float m = max(a.r, max(a.g, a.b)), n = min(a.r, min(a.g, a.b));
-            float d = length((uv - vec2(.5, .6)) * vec2(1., .5625));
+            float d = length((uv - vec2(.5, cy)) * vec2(1., .5625));
             float al = pow(clamp((m - .06) / .94, 0., 1.), .9);
             vec3 c = a / max(m, .001);
             float ink = smoothstep(.05, .95, m);
             float s = clamp((m - n) / max(m, .001) * 1.5, 0., 1.);
             vec3 deep = mix(vec3(.05, .08, .35), (a - n) / max(m - n, .001) * .75, s);
-            float glow = (1. - smoothstep(lit * .84, lit * 1.17 + .0001, d)) * step(.001, lit);
-            c = mix(c, mix(deep, min(c * 1.02, 1.), glow), light);
-            al = mix(al, mix(ink, smoothstep(.08, .6, m), glow), light);
-            al *= clamp((.88 - uv.y) / .14, 0., 1.); // se desvanece antes de los clientes
-            if (hole > 0.) al *= smoothstep(hole * .85, hole * 1.25, d);
+            // Rayos y estela: también son luz, con su color y sus hebras, no tinta
+            float energy = max((1. - smoothstep(r * 1.7, r * 2.3 + .0001, d)) * smoothstep(.12, .4, a.b - a.r),
+                (1. - smoothstep(.08, .13, abs(uv.x - .5))) * smoothstep(.40, .47, uv.y)) * step(.001, r);
+            float glow = (1. - smoothstep(r * 1.02, r * 1.3 + .0001, d)) * step(.001, r);
+            vec3 ray = pow(c, vec3(1.35));
+            c = mix(c, mix(mix(deep, ray, energy), min(c * 1.02, 1.), glow), light);
+            al = mix(al, mix(mix(ink, pow(al, 1.25), energy), smoothstep(.08, .6, m), glow), light);
+            al *= smoothstep(0., .16, uv.y) * (1. - smoothstep(min(foot - .07, .88), min(foot + .01, .99), uv.y)); // bordes: arriba y antes de los clientes
+            vec2 o = max(max(text.xy - uv, uv - text.zw), 0.) / vec2(.035, .05); // tenue detrás del párrafo
+            al *= mix(.2, 1., smoothstep(0., 1., length(o)));
+            if (hole > 0.) al *= smoothstep(hole, hole * 1.25, d);
             gl_FragColor = vec4(c * al, al);
         }`));
     gl.linkProgram(prog);
@@ -307,32 +341,20 @@ function painter(canvas: HTMLCanvasElement): ((a: HTMLImageElement, b: HTMLImage
     const p = gl.getAttribLocation(prog, 'p');
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    const textures = [gl.createTexture(), gl.createTexture()];
-    textures.forEach((t) => {
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) {
-            gl.texParameteri(gl.TEXTURE_2D, k, v);
-        }
-    });
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) {
+        gl.texParameteri(gl.TEXTURE_2D, k, v);
+    }
     const at = (name: string) => gl.getUniformLocation(prog, name);
-    const u = { light: at('light'), fade: at('fade'), hole: at('hole'), lit: at('lit') };
-    gl.uniform1i(at('ta'), 0);
-    gl.uniform1i(at('tb'), 1);
-    const loaded: (HTMLImageElement | null)[] = [null, null];
-    const load = (i: number, img: HTMLImageElement) => {
-        if (loaded[i] === img) return;
-        gl.activeTexture(gl.TEXTURE0 + i);
-        gl.bindTexture(gl.TEXTURE_2D, textures[i]!);
+    const u = { light: at('light'), cy: at('cy'), r: at('r'), hole: at('hole'), foot: at('foot'), text: at('text') };
+    return (img, cy, r, hole, light, area) => {
+        gl.uniform1f(u.foot, area.foot);
+        gl.uniform4f(u.text, ...area.text);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-        loaded[i] = img;
-    };
-    return (a, b, fade, hole, lit, light) => {
-        load(0, a);
-        load(1, b);
         gl.uniform1f(u.light, light ? 1 : 0);
-        gl.uniform1f(u.fade, fade);
+        gl.uniform1f(u.cy, cy);
+        gl.uniform1f(u.r, r);
         gl.uniform1f(u.hole, hole);
-        gl.uniform1f(u.lit, lit);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 }

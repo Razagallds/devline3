@@ -28,16 +28,25 @@ float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
+float noise3(vec3 p) {
+    float z = floor(p.z), f = fract(p.z); f = f * f * (3. - 2. * f);
+    return mix(noise(p.xy + z * vec2(37.2, 17.9)), noise(p.xy + (z + 1.) * vec2(37.2, 17.9)), f);
+}
 void main() {
     // Coordenadas en radios, con la esfera en el origen y "y" hacia arriba
     vec2 p = gl_FragCoord.xy / res * vec2(${BOX_W}., ${BOX_H}.) - vec2(${BOX_W / 2}, ${BOX_H - CENTER_Y});
     float r = length(p);
     float in1 = smoothstep(1.03, .96, r);
-    // Filamentos de plasma que salen del núcleo
-    float a = atan(p.y, p.x);
-    float n = noise(vec2(cos(a), sin(a)) * 3.5 + vec2(r * 2.2 - time * .9, time * .35));
-    float fil = pow(1. - abs(n * 2. - 1.), 7.) * in1 * smoothstep(1., .25, r);
-    float core = exp(-r * r * 7.);
+    // Red eléctrica sobre la superficie de la esfera, como en el video
+    vec3 q = vec3(p, sqrt(max(0., 1. - r * r)));
+    float ca = cos(time * .5), sa = sin(time * .5);
+    q.xz = mat2(ca, -sa, sa, ca) * q.xz;
+    q += .22 * (noise3(q * 3. + time * .4) - .5);
+    float n1 = 1. - abs(noise3(q * 3.4 + 5.) * 2. - 1.), n2 = 1. - abs(noise3(q * 5.2 - 7.) * 2. - 1.);
+    float fil = pow(n1, 14.) + .9 * pow(n2, 15.);
+    float web = (pow(n1, 4.) + pow(n2, 4.)) * .45 * in1; // resplandor alrededor de los rayos
+    fil = clamp(fil, 0., 1.) * in1;
+    float core = exp(-r * r * 5.) * .35;
     float rim = smoothstep(.72, 1., r) * in1;
     float halo = exp(-max(r - .9, 0.) * 2.4) * (1. - in1) * smoothstep(3.4, 1.6, r);
     // Estela: se afina hacia arriba
@@ -45,11 +54,11 @@ void main() {
     float w = .85 * (1. - clamp(up / len, 0., 1.));
     float t = exp(-pow(p.x / max(w, .02), 2.) * 1.8) * pow(1. - clamp(up / len, 0., 1.), 1.6) * step(0., p.y) * trail * (1. - in1);
     t *= .65 + .5 * noise(vec2(p.x * 5., p.y * 1.6 - time * 5.));
-    float al = clamp(in1 * .82 + core + rim * .4 + (halo * .5 + t * .8), 0., 1.);
+    float al = clamp(in1 * .88 + core + rim * .4 + (halo * .5 + t * .8), 0., 1.);
     vec3 outer = mix(vec3(.16, .52, 1.), vec3(.05, .36, .95), light);
-    vec3 body = mix(vec3(.18, .62, 1.), vec3(.38, .9, 1.), smoothstep(1., .2, r) * .7 + rim * .7);
+    vec3 body = mix(vec3(.05, .34, .82), vec3(.32, .85, 1.), clamp(rim * .9 + fil * .5 + web, 0., 1.));
     vec3 c = mix(outer, body, in1);
-    c = mix(c, vec3(1.), clamp(core * 1.4 + fil * .9, 0., 1.));
+    c = mix(c, vec3(1.), clamp(core * .5 + fil * .85 + rim * .25, 0., 1.));
     gl_FragColor = vec4(c * al, al);
 }`;
 
