@@ -180,7 +180,7 @@ function format(text: string): string {
     const inline = (s: string): string =>
         escape(s)
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-            .replace(/(^|[\s(])(\/[a-z0-9][a-z0-9\-/]*(?:#[a-z0-9-]+)?)/gi, (_, pre: string, path: string) => {
+            .replace(/(^|[\s(]|<strong>)(\/[a-z0-9][a-z0-9\-/]*(?:#[a-z0-9-]+)?)/gi, (_, pre: string, path: string) => {
                 const clean = path.replace(/[.,;:]+$/, '');
                 return `${pre}<a href="${clean}">${clean}</a>${path.slice(clean.length)}`;
             })
