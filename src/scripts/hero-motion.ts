@@ -6,7 +6,7 @@
  * 2. Ambiente (en bucle, solo mientras el hero está a la vista): las estrellas titilan y unas
  *    partículas recorren las órbitas.
  * 3. Scroll: el hero queda fijo (CSS, `.hero-track`) y las manos avanzan con el scroll: se acercan,
- *    encienden la energía y, al último fotograma, sigue la página. Ver `film()`.
+ *    encienden la energía y sueltan el neutrón, que baja hasta "Servicios". Ver `film()`.
  *
  * Sin JS o con "reducir movimiento" no corre: el CSS muestra el hero completo (ver main.ts).
  * En pantallas chicas hay menos partículas y los fotogramas son más livianos.
@@ -14,6 +14,7 @@
 import './loader'; // primero: pausa las animaciones mientras está la pantalla de carga
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { createNeutron } from './neutron';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -126,8 +127,6 @@ function film(root: HTMLElement): void {
 
     // En ventanas más bajas que el hero, este se fija cuando ya se ve su parte inferior
     const fit = () => root.style.setProperty('--hero-top', `${Math.min(0, window.innerHeight - root.offsetHeight)}px`);
-    fit();
-    ScrollTrigger.addEventListener('refreshInit', fit);
 
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
     const set = saveData || window.matchMedia('(max-width: 700px)').matches ? 'm' : 'd';
@@ -139,25 +138,97 @@ function film(root: HTMLElement): void {
     canvas.addEventListener('webglcontextlost', () => { box.classList.remove('is-on'); stopped = true; });
 
     const frames: (HTMLImageElement | undefined)[] = new Array(count);
-    const state = { frame: 0 };
+    /** Scroll suavizado (px desde el inicio del hero). */
+    const state = { y: 0 };
     let drawn = '';
     let stopped = false;
 
-    /** Dibuja el fotograma pedido o, si no llegó todavía, el más cercano. */
+    /** Fotograma pedido (0–1 del video) o, si no llegó todavía, el más cercano. */
+    const nearest = (at: number): number => {
+        const want = Math.round(at * (count - 1));
+        for (let d = 0; d < count; d++) {
+            if (frames[want - d]) return want - d;
+            if (frames[want + d]) return want + d;
+        }
+        return -1;
+    };
+
+    // ---------- Recorrido ----------
+    // Hasta RELEASE corre el video completo. Después las manos se separan (el comienzo del video, al
+    // revés), la esfera del video se borra y en su lugar baja el neutrón.
+    const RELEASE = 0.74;
+    const OPEN = 46 / 119; // fotograma con la misma postura que el último: desde ahí se abren
+    const CROSS = 0.16; // tramo en el que se funde el final del video con ese fotograma
+    const neutron = createNeutron();
+    const index = document.querySelector<HTMLElement>('#servicios .section-head__index');
+    const dot = document.createElement('span');
+    dot.className = 'neutron-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    if (neutron) index?.append(dot);
+
+    let pinned = 1; // scroll en el que el hero se suelta
+    let landing = 2; // scroll en el que el neutrón aterriza
+    let radius = 60;
+    const clamp = gsap.utils.clamp(0, 1);
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    const measure = () => {
+        fit();
+        pinned = Math.max(1, track.offsetHeight - window.innerHeight);
+        const top = track.getBoundingClientRect().top;
+        const target = index ? dot.getBoundingClientRect().top - top : pinned + window.innerHeight;
+        landing = Math.max(pinned + 1, target - window.innerHeight * 0.6);
+        radius = box.offsetWidth * 0.0425;
+        neutron?.size(radius);
+    };
+
     const draw = () => {
         if (stopped) return;
-        const want = Math.round(state.frame);
         const light = document.documentElement.dataset.theme !== 'dark';
-        for (let d = 0; d < count; d++) {
-            const i = frames[want - d] ? want - d : frames[want + d] ? want + d : -1;
-            if (i < 0) continue;
-            const key = `${i}${light}`;
+        const p = state.y / pinned;
+        const q = clamp((p - RELEASE) / (1 - RELEASE)); // 0–1: las manos sueltan el neutrón
+        const letGo = neutron ? q : 0;
+        const a = nearest(letGo < CROSS ? clamp(p / RELEASE) : OPEN * (1 - smooth(clamp((letGo - 0.2) / 0.7))));
+        const b = nearest(OPEN);
+        const fade = letGo < CROSS ? smooth(letGo / CROSS) : 0;
+        if (a >= 0) {
+            const hole = letGo > 0 ? mix(0.052, 0.012, smooth(letGo)) * clamp(letGo / 0.06) : 0;
+            // Modo claro: radio que se ve como luz (nada al inicio, la esfera, y toda la explosión)
+            const t = a / (count - 1);
+            const lit = letGo > 0 ? 0.048 * (1 - smooth(clamp((letGo - CROSS) / 0.3))) : 0.048 * smooth(clamp((t - 0.02) / 0.1)) + 0.066 * smooth(clamp((t - 0.42) / 0.07)) * (1 - smooth(clamp((t - 0.58) / 0.13)));
+            const key = `${a}|${b}|${fade.toFixed(2)}|${hole.toFixed(4)}|${light}`;
             if (key !== drawn) {
-                paint(frames[i]!, light);
+                paint(frames[a]!, frames[b]!, fade, hole, lit, light);
                 drawn = key;
                 box.classList.add('is-on');
             }
-            return;
+        }
+
+        // ---------- Neutrón ----------
+        if (!neutron) return;
+        const done = state.y >= landing - 1;
+        dot.classList.toggle('is-on', done);
+        if (q <= 0 || done) { neutron.hide(); return; }
+        const film = box.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const low = vh * 0.8;
+        const x0 = film.left + film.width / 2;
+        if (state.y < pinned) {
+            // Se desprende: baja cada vez más rápido
+            const from = film.top + film.height * 0.6;
+            const f = clamp((q - 0.18) / 0.82) ** 2;
+            neutron.move(x0, mix(from, Math.max(low, from), f), radius * mix(1, 0.8, f), f, clamp(q / 0.06));
+        } else {
+            // Baja con la página y termina junto al número de la sección
+            const f = (state.y - pinned) / (landing - pinned);
+            const end = dot.getBoundingClientRect();
+            const near = smooth(clamp((f - 0.45) / 0.55));
+            const y0 = Math.max(low, vh * 0.8);
+            neutron.move(
+                mix(window.innerWidth / 2, end.left + end.width / 2, near),
+                mix(y0, end.top + end.height / 2, smooth(clamp((f - 0.6) / 0.4))),
+                mix(radius * 0.8, end.width / 2, near), mix(1, 0.25, near), 1,
+            );
         }
     };
     window.addEventListener('devline:theme', draw);
@@ -182,14 +253,20 @@ function film(root: HTMLElement): void {
     };
     for (let i = 0; i < 6; i++) void next();
 
+    measure();
+    ScrollTrigger.addEventListener('refreshInit', measure);
     gsap.to(state, {
-        frame: count - 1, ease: 'none', onUpdate: draw,
-        scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true },
+        y: () => landing, ease: 'none', onUpdate: draw,
+        scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${landing}`, scrub: 0.5, invalidateOnRefresh: true },
     });
 }
 
-/** Prepara WebGL y devuelve la función que pinta un fotograma sin su fondo negro. */
-function painter(canvas: HTMLCanvasElement): ((img: HTMLImageElement, light: boolean) => void) | null {
+/**
+ * Prepara WebGL y devuelve la función que pinta un fotograma sin su fondo negro: `b` se funde sobre
+ * `a` según `fade`, y `hole` borra la esfera del centro (radio, en anchos del lienzo).
+ * `lit` es el radio que en modo claro se dibuja como luz y no como tinta.
+ */
+function painter(canvas: HTMLCanvasElement): ((a: HTMLImageElement, b: HTMLImageElement, fade: number, hole: number, lit: number, light: boolean) => void) | null {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     if (!gl) return null;
     const shader = (type: number, src: string) => {
@@ -202,17 +279,24 @@ function painter(canvas: HTMLCanvasElement): ((img: HTMLImageElement, light: boo
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, `
         attribute vec2 p; varying vec2 uv;
         void main() { uv = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0., 1.); }`));
-    // Claro: colores más profundos para que se lean sobre papel; el núcleo de luz sigue blanco
+    // Oscuro: el brillo se vuelve transparencia. Claro: lo brillante se vuelve tinta oscura del mismo tono
+    // (las líneas quedan definidas sobre papel) y solo el centro de la energía sigue siendo luz.
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `
-        precision mediump float; varying vec2 uv; uniform sampler2D t; uniform float light;
+        precision mediump float; varying vec2 uv; uniform sampler2D ta, tb; uniform float light, fade, hole, lit;
         void main() {
-            vec3 a = texture2D(t, uv).rgb;
-            float m = max(a.r, max(a.g, a.b));
-            float al = clamp((m - .06) / .94, 0., 1.);
+            vec3 a = mix(texture2D(ta, uv).rgb, texture2D(tb, uv).rgb, fade);
+            float m = max(a.r, max(a.g, a.b)), n = min(a.r, min(a.g, a.b));
+            float d = length((uv - vec2(.5, .6)) * vec2(1., .5625));
+            float al = pow(clamp((m - .06) / .94, 0., 1.), .9);
             vec3 c = a / max(m, .001);
-            float white = clamp((min(a.r, min(a.g, a.b)) - .72) / .28, 0., 1.);
-            c = mix(c, mix(pow(c, vec3(1.6)) * .86, vec3(1.), white), light);
-            al = pow(al, mix(.9, .85, light)) * clamp((.88 - uv.y) / .14, 0., 1.); // se desvanece antes de los clientes
+            float ink = smoothstep(.05, .95, m);
+            float s = clamp((m - n) / max(m, .001) * 1.5, 0., 1.);
+            vec3 deep = mix(vec3(.05, .08, .35), (a - n) / max(m - n, .001) * .75, s);
+            float glow = (1. - smoothstep(lit * .84, lit * 1.17 + .0001, d)) * step(.001, lit);
+            c = mix(c, mix(deep, min(c * 1.02, 1.), glow), light);
+            al = mix(al, mix(ink, smoothstep(.08, .6, m), glow), light);
+            al *= clamp((.88 - uv.y) / .14, 0., 1.); // se desvanece antes de los clientes
+            if (hole > 0.) al *= smoothstep(hole * .85, hole * 1.25, d);
             gl_FragColor = vec4(c * al, al);
         }`));
     gl.linkProgram(prog);
@@ -223,14 +307,32 @@ function painter(canvas: HTMLCanvasElement): ((img: HTMLImageElement, light: boo
     const p = gl.getAttribLocation(prog, 'p');
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) {
-        gl.texParameteri(gl.TEXTURE_2D, k, v);
-    }
-    const light = gl.getUniformLocation(prog, 'light');
-    return (img, isLight) => {
+    const textures = [gl.createTexture(), gl.createTexture()];
+    textures.forEach((t) => {
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) {
+            gl.texParameteri(gl.TEXTURE_2D, k, v);
+        }
+    });
+    const at = (name: string) => gl.getUniformLocation(prog, name);
+    const u = { light: at('light'), fade: at('fade'), hole: at('hole'), lit: at('lit') };
+    gl.uniform1i(at('ta'), 0);
+    gl.uniform1i(at('tb'), 1);
+    const loaded: (HTMLImageElement | null)[] = [null, null];
+    const load = (i: number, img: HTMLImageElement) => {
+        if (loaded[i] === img) return;
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, textures[i]!);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-        gl.uniform1f(light, isLight ? 1 : 0);
+        loaded[i] = img;
+    };
+    return (a, b, fade, hole, lit, light) => {
+        load(0, a);
+        load(1, b);
+        gl.uniform1f(u.light, light ? 1 : 0);
+        gl.uniform1f(u.fade, fade);
+        gl.uniform1f(u.hole, hole);
+        gl.uniform1f(u.lit, lit);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 }

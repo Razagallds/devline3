@@ -37,11 +37,11 @@ def work(job):
     if i % 2 == 0: im.resize(MOBILE, Image.LANCZOS).save(f'{OUT}/m/{i // 2:03d}.webp', quality=52, method=6)
     if i > 0: return
     # Misma fórmula que el shader de hero-motion.ts
-    m = a.max(axis=2, keepdims=True)
-    c = a / np.maximum(m, 1e-3)
-    al = np.clip((m - .06) / .94, 0, 1)
-    white = np.clip((a.min(axis=2, keepdims=True) - .72) / .28, 0, 1)
-    for theme, rgb, alpha in (('dark', c, al ** .9), ('light', c ** 1.6 * .86 * (1 - white) + white, al ** .85)):
+    m, n = a.max(axis=2, keepdims=True), a.min(axis=2, keepdims=True)
+    sm = lambda lo, hi, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - lo) / (hi - lo), 0, 1))
+    s = np.clip((m - n) / np.maximum(m, 1e-3) * 1.5, 0, 1)
+    ink = np.array([.05, .08, .35]) * (1 - s) + (a - n) / np.maximum(m - n, 1e-3) * .75 * s
+    for theme, rgb, alpha in (('dark', a / np.maximum(m, 1e-3), np.clip((m - .06) / .94, 0, 1) ** .9), ('light', ink, sm(.05, .95, m))):
         p = Image.fromarray((np.clip(np.dstack([rgb, alpha]), 0, 1) * 255).astype('uint8'), 'RGBA')
         p.save(f'{OUT}/poster-{theme}.webp', quality=70, method=6)
 
