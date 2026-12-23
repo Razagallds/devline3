@@ -181,6 +181,6 @@ La portada usa la oscura porque su banda es oscura.
 - [ ] Conectar el dominio en Cloudflare Pages (reemplaza al sitio anterior; las URLs `.html` antiguas redirigen solas).
 - [ ] Activar Web Analytics en Cloudflare Pages (y, si quieres eventos de clic, poner el ID de GA4 en `src/config.ts`).
 - [ ] Probar el formulario en producción: debe llegar a `devline100@gmail.com`.
-- [ ] Google Search Console: verificar el dominio y enviar `https://devline.com.pe/sitemap.xml`.
+- [ ] Google Search Console: verificar el dominio y enviar `https://devline.net.pe/sitemap.xml`.
 - [ ] Google Business Profile con el mismo nombre, teléfono y web (SEO local).
 - [ ] Validar los datos estructurados en https://search.google.com/test/rich-results

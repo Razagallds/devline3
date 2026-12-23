@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import satori from 'satori';
 import sharp from 'sharp';
+import { site } from '../config';
 
 const require = createRequire(import.meta.url);
 const font = (file: string) => readFileSync(require.resolve(file));
@@ -112,7 +113,7 @@ export async function renderOg(card: OgCard): Promise<Buffer> {
                 letterSpacing: '0.2em', textTransform: 'uppercase', color: C.ink2,
             },
                 h('span', {}, card.kicker),
-                h('span', {}, 'devline.com.pe')),
+                h('span', {}, new URL(site.url).host)),
         ),
     );
 

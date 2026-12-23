@@ -155,7 +155,7 @@ export async function handlePost(request: Request, env: Env): Promise<Response> 
         day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
     });
     const text = [
-        'Nuevo mensaje desde el formulario de devline.com.pe',
+        `Nuevo mensaje desde el formulario de ${new URL(site.url).host}`,
         '-'.repeat(48),
         `Nombre:    ${nombre}`,
         `Correo:    ${email}`,

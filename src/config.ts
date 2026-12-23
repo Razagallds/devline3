@@ -4,7 +4,7 @@
  */
 export const site = {
     /** URL pública definitiva (canonical, sitemap, Open Graph). Sin barra final. */
-    url: 'https://devline.com.pe',
+    url: 'https://devline.net.pe',
     name: 'DevLine',
     legalName: 'DevLine',
     tagline: 'Desarrollo de software a medida',
@@ -35,7 +35,7 @@ export const site = {
     /** Correo que recibe los formularios (se puede cambiar con la variable CONTACT_TO). */
     contactTo: 'devline100@gmail.com',
     /** Remitente (dominio verificado en Resend; variable CONTACT_FROM). */
-    mailFrom: 'DevLine Web <noreply@devline.com.pe>',
+    mailFrom: 'DevLine Web <noreply@devline.net.pe>',
 
     /**
      * Google Analytics 4 (opcional, gratis) para los eventos de clic (WhatsApp, Nova POS, etc.).
