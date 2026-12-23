@@ -118,10 +118,8 @@ const year = new Date().getFullYear();
 <div class="loader" aria-hidden="true">
     <div class="loader__inner">
         <div class="loader__mark">
-            <svg class="loader__orbit" viewBox="0 0 120 120" fill="none"><ellipse cx="60" cy="60" rx="56" ry="20"/><ellipse cx="60" cy="60" rx="56" ry="20" transform="rotate(60 60 60)"/><ellipse cx="60" cy="60" rx="56" ry="20" transform="rotate(-60 60 60)"/><circle class="loader__dot" cx="116" cy="60" r="3"/></svg>
-            <Logo class="loader__logo" />
+            <Logo class="loader__logo" id="logo-carga" />
         </div>
-        <p class="loader__word">Dev<span>Line</span></p>
         <div class="loader__bar"><i></i></div>
         <p class="loader__meta mono"><span>Cargando</span><span><span class="loader__pct">00</span>%</span></p>
     </div>
@@ -130,11 +128,10 @@ const year = new Date().getFullYear();
 
 <div class="paper-grid" aria-hidden="true"></div>
 
-<header class="site-header" data-header data-lugar="cabecera">
+<header class:list={['site-header', page.bodyClass === 'page-home' && 'is-night']} data-header data-lugar="cabecera">
     <div class="container site-header__inner">
         <a class="brand" href="/" aria-label="DevLine, ir al inicio">
-            <Logo />
-            <span class="brand__word">Dev<span>Line</span></span>
+            <Logo id="logo-cabecera" />
         </a>
 
         <nav class="site-nav" aria-label="Principal">
@@ -186,9 +183,8 @@ const year = new Date().getFullYear();
     <div class="container">
         <div class="site-footer__top">
             <div class="site-footer__brand">
-                <a class="brand brand--light" href="/" aria-label="DevLine, ir al inicio">
-                    <Logo />
-                    <span class="brand__word">Dev<span>Line</span></span>
+                <a class="brand is-night" href="/" aria-label="DevLine, ir al inicio">
+                    <Logo id="logo-pie" />
                 </a>
                 <p>Desarrollo de software a medida para empresas en Perú y Latinoamérica.</p>
                 <ul class="site-footer__social">

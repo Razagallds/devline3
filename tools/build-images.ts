@@ -2,7 +2,6 @@
  * Convierte las capturas de proyectos y fotos del equipo a WebP en varios tamaños.
  *
  * Uso:  npm run images -- "C:/Users/user/Desktop/devline2"
- *       (sin carpeta de origen, solo regenera las imágenes del hero)
  *
  * Para agregar un proyecto nuevo: añade su carpeta a `projects` (origen => slug),
  * vuelve a ejecutar el script y registra el proyecto en src/data/projects.ts.
@@ -63,29 +62,5 @@ if (src) {
         for (const w of widths) await toWebp(join(src, 'team', file), join(out, 'team', `${slug}-${w}.webp`), w, 82);
     }
 } else {
-    console.log('Sin carpeta de origen: solo se regeneran las imágenes del hero.');
-}
-
-// Hero: la imagen de los brazos se parte en dos mitades transparentes
-// (robot / humano) para animarlas por separado. Recorte vertical: y=300..900.
-const hero = join(root, 'tools/source/hero-brazos.png');
-if (existsSync(hero)) {
-    const { width: total = 0 } = await sharp(hero).metadata();
-    const y0 = 300;
-    const h = 600;
-    const split = 950; // columna entre ambos dedos
-    const halves: Record<string, [x: number, w: number]> = { robot: [0, split], human: [split, total - split] };
-    for (const [name, [x, w]] of Object.entries(halves)) {
-        for (const scale of [1, 0.55]) {
-            const nw = Math.round(w * scale);
-            const nh = Math.round(h * scale);
-            const dest = join(out, 'hero', `${name}-${nw}.webp`);
-            await sharp(hero)
-                .extract({ left: x, top: y0, width: w, height: h })
-                .resize(nw, nh)
-                .webp({ quality: 82 })
-                .toFile(dest);
-            console.log(relative(root, dest));
-        }
-    }
+    console.log('Falta la carpeta de origen.');
 }

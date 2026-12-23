@@ -17,9 +17,9 @@ const root = document.documentElement;
 const MIN = 900;
 const MAX = 4000;
 
-/** Video de la aurora de la primera pantalla (hero o cabecera), en el tono del tema actual. */
+/** Video de la aurora de la primera pantalla (cabecera de las páginas internas), en el tono del tema actual. */
 function auroraVideoUrl(): string | null {
-    if (!document.querySelector('[data-hero-motion], .page-hero')) return null;
+    if (!document.querySelector('.page-hero')) return null;
     try { if (sessionStorage.getItem('devline-aurora') === 'canvas') return null; } catch { /* nada */ }
     if (new URLSearchParams(location.search).get('aurora') === 'canvas') return null;
     const name = root.dataset.theme === 'dark' ? 'aurora-dark' : 'aurora-light';

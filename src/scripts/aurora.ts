@@ -6,8 +6,8 @@
  * por rayo. El canvas mide ~200 px de ancho y el navegador lo agranda con suavizado, lo
  * que da el difuminado gratis (sin filtros CSS).
  *
- * Dónde: hero de la portada, cabeceras de las páginas internas, banda de Nova POS y CTA final.
- * En modo claro, el hero y las cabeceras usan una versión pastel (aurora-light); la versión en
+ * Dónde: cabeceras de las páginas internas, banda de Nova POS y CTA final.
+ * En modo claro, las cabeceras usan una versión pastel (aurora-light); la versión en
  * vivo (canvas) solo existe para fondo oscuro.
  *
  * Dos modos (prueba A/B):
