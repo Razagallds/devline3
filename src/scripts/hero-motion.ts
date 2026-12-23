@@ -214,12 +214,15 @@ function film(root: HTMLElement): void {
         return [mix(a[1], b[1], f), mix(a[2], b[2], f)];
     };
 
+    /** Segundo del video según el avance fijo: el último cuarto es para la caída, que si no pasa muy rápido. */
+    const pinnedTime = (p: number) => (p < 0.75 ? (p / 0.75) * 4.1 : mix(4.1, FILM.unpin, (p - 0.75) / 0.25));
+
     const draw = () => {
         if (stopped) return;
         const light = document.documentElement.dataset.theme !== 'dark';
         const vh = window.innerHeight;
         const t = state.y < pinned
-            ? (state.y / pinned) * FILM.unpin
+            ? pinnedTime(state.y / pinned)
             : mix(FILM.unpin, count / fps, clamp((state.y - pinned) / (vh * 0.8)));
         const a = nearest(t);
         if (a >= 0) {
@@ -283,7 +286,7 @@ function film(root: HTMLElement): void {
     ScrollTrigger.addEventListener('refreshInit', measure);
     gsap.to(state, {
         y: () => landing, ease: 'none', onUpdate: draw,
-        scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${landing}`, scrub: 0.5, invalidateOnRefresh: true },
+        scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${landing}`, scrub: 0.8, invalidateOnRefresh: true },
     });
 }
 
