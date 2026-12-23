@@ -20,3 +20,13 @@
 
 /assets/img/*
   Cache-Control: public, max-age=2592000
+
+# Las direcciones gratuitas de Cloudflare (producción y vistas previas de cada rama) no se indexan:
+# la única dirección para Google es https://devline.net.pe (el canonical ya apunta ahí).
+# La redirección 301 de devline-7kb.pages.dev se configura en Cloudflare > Bulk Redirects,
+# porque _redirects no admite redirecciones por dominio.
+https://devline-7kb.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.devline-7kb.pages.dev/*
+  X-Robots-Tag: noindex
