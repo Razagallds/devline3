@@ -3,7 +3,8 @@
  *
  * Proveedores, en este orden: Claude (si hay ANTHROPIC_API_KEY), Gemini (si hay GEMINI_API_KEY) y
  * Workers AI de Cloudflare. Si uno falla o agota su cuota, responde el siguiente. Las reglas, el
- * conocimiento y los límites son los mismos. La cabecera X-Asistente dice cuál respondió.
+ * conocimiento y los límites son los mismos. La cabecera X-Asistente dice cuál respondió y
+ * por qué falló el anterior (p. ej. "gemini:429, workers-ai": Gemini sin cuota, respondió Workers AI).
  *
  * Funciona en Cloudflare Pages (functions/api/chat.ts) y en `npm run dev` (astro.config.ts),
  * igual que api/contacto.ts. Lo que sabe el asistente se arma con los mismos datos que muestra
@@ -107,17 +108,22 @@ export async function handlePost(request: Request, env: ChatEnv): Promise<Respon
         return json({ error: FALLBACK_REPLY }, 429);
     }
 
+    const trace: string[] = [];
     for (const { name, ask } of providers) {
-        const reply = await ask(messages);
-        if (reply) return json({ reply }, 200, { 'X-Asistente': name });
+        const result = await ask(messages);
+        if ('reply' in result) return json({ reply: result.reply }, 200, { 'X-Asistente': [...trace, name].join(', ') });
+        trace.push(`${name}:${result.fail}`);
     }
-    return json({ error: FALLBACK_REPLY }, 502);
+    return json({ error: FALLBACK_REPLY }, 502, { 'X-Asistente': trace.join(', ') });
 }
 
-/** Un proveedor de IA. `ask` devuelve el texto, o null si falló (el detalle queda en los logs). */
+/** El texto, o por qué falló: código HTTP, "vacio" o "error" (el detalle queda en los logs). */
+type Result = { reply: string } | { fail: string };
+
+/** Un proveedor de IA. */
 interface Provider {
     name: string;
-    ask(messages: ChatMessage[]): Promise<string | null>;
+    ask(messages: ChatMessage[]): Promise<Result>;
 }
 
 /** Proveedores configurados, por orden de preferencia. */
@@ -131,7 +137,7 @@ function providersFor(env: ChatEnv): Provider[] {
 }
 
 /** Respuesta con Claude (API de Anthropic). */
-async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Promise<string | null> {
+async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Promise<Result> {
     const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 45_000 });
     try {
         const response = await client.beta.messages.create({
@@ -146,12 +152,13 @@ async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Pro
         });
 
         if (response.stop_reason === 'refusal') {
-            return REFUSAL_REPLY;
+            return { reply: REFUSAL_REPLY };
         }
-        return response.content
+        const reply = response.content
             .flatMap((block) => (block.type === 'text' ? [block.text] : []))
             .join('')
-            .trim() || null;
+            .trim();
+        return reply ? { reply } : { fail: 'vacio' };
     } catch (err) {
         if (err instanceof Anthropic.RateLimitError) {
             console.error('[chat] límite de uso del API de Claude', err.message);
@@ -162,7 +169,7 @@ async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Pro
         } else {
             console.error('[chat] error inesperado', err);
         }
-        return null;
+        return { fail: err instanceof Anthropic.APIError && err.status ? String(err.status) : 'error' };
     }
 }
 
@@ -173,7 +180,7 @@ interface GeminiResponse {
 }
 
 /** Respuesta con Gemini (API de Google, models.generateContent). */
-async function askGemini(apiKey: string, env: Env, messages: ChatMessage[]): Promise<string | null> {
+async function askGemini(apiKey: string, env: Env, messages: ChatMessage[]): Promise<Result> {
     const model = env.CHAT_GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
     try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -190,7 +197,7 @@ async function askGemini(apiKey: string, env: Env, messages: ChatMessage[]): Pro
         if (!res.ok) {
             // 400 clave no válida, 404 modelo inexistente, 429 cuota agotada
             console.error(`[chat] Gemini (${model}) respondió ${res.status}`, (await res.text()).slice(0, 300));
-            return null;
+            return { fail: String(res.status) };
         }
         const data = (await res.json()) as GeminiResponse;
         const candidate = data.candidates?.[0];
@@ -198,13 +205,13 @@ async function askGemini(apiKey: string, env: Env, messages: ChatMessage[]): Pro
             .flatMap((part) => (part.text && !part.thought ? [part.text] : []))
             .join('')
             .trim();
-        if (reply) return reply;
-        if (data.promptFeedback?.blockReason || BLOCKED.has(candidate?.finishReason ?? '')) return REFUSAL_REPLY;
+        if (reply) return { reply };
+        if (data.promptFeedback?.blockReason || BLOCKED.has(candidate?.finishReason ?? '')) return { reply: REFUSAL_REPLY };
         console.error(`[chat] Gemini (${model}) no devolvió texto`, JSON.stringify(data).slice(0, 300));
-        return null;
+        return { fail: 'vacio' };
     } catch (err) {
         console.error(`[chat] error al llamar a Gemini (${model})`, err);
-        return null;
+        return { fail: 'error' };
     }
 }
 
@@ -215,7 +222,7 @@ const BLOCKED = new Set(['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'R
  * Respuesta con Workers AI (modelos abiertos en la red de Cloudflare). Formato de chat estándar:
  * { messages: [{ role: 'system' | 'user' | 'assistant', content }] } -> { response: string }.
  */
-async function askWorkersAI(ai: WorkersAI, env: Env, messages: ChatMessage[]): Promise<string | null> {
+async function askWorkersAI(ai: WorkersAI, env: Env, messages: ChatMessage[]): Promise<Result> {
     const model = env.CHAT_WORKERS_MODEL || DEFAULT_WORKERS_MODEL;
     try {
         const result = await ai.run(model, {
@@ -225,11 +232,11 @@ async function askWorkersAI(ai: WorkersAI, env: Env, messages: ChatMessage[]): P
         });
         const reply = textFrom(result);
         if (!reply) console.error(`[chat] Workers AI (${model}) no devolvió texto`, JSON.stringify(result).slice(0, 300));
-        return reply || null;
+        return reply ? { reply } : { fail: 'vacio' };
     } catch (err) {
         // Incluye cuota diaria agotada y modelo inexistente: el mensaje queda en los logs de Cloudflare
         console.error(`[chat] error de Workers AI (${model})`, err);
-        return null;
+        return { fail: 'error' };
     }
 }
 
