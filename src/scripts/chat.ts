@@ -179,6 +179,7 @@ function format(text: string): string {
         s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const inline = (s: string): string =>
         escape(s)
+            .replace(/`([^`]+)`/g, '$1') // la IA a veces escribe las rutas como código
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[\s(]|<strong>)(\/[a-z0-9][a-z0-9\-/]*(?:#[a-z0-9-]+)?)/gi, (_, pre: string, path: string) => {
                 const clean = path.replace(/[.,;:]+$/, '');
