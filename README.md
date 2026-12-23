@@ -114,7 +114,8 @@ Ver `.env.example` para la lista completa de variables.
 y ejecuta `npm run logo` si cambias el logo (`src/lib/logo.ts`). Todos los colores son variables: no escribas colores sueltos en los estilos.
 
 **Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s, ambiente en bucle
-(estrellas y partículas) y manos que avanzan con el scroll mientras el hero queda fijo. Las manos salen de un video
+(estrellas y partículas) y manos que avanzan con el scroll mientras el hero queda fijo. Al final sueltan el neutrón
+(`src/scripts/neutron.ts`), que baja hasta el título de "Servicios". Las manos salen de un video
 convertido en fotogramas con `python3 tools/build-film.py video.mp4`; el largo del recorrido es la altura de
 `.hero-track::after` en `app.css`. Con "reducir movimiento" o sin WebGL queda la imagen inicial.
 

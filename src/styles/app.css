@@ -321,7 +321,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* La sección queda fija mientras las manos avanzan; al final del recorrido sigue la página.
    --hero-top (hero-motion.ts) compensa las pantallas donde el hero es más alto que la ventana. */
 @media (prefers-reduced-motion: no-preference) {
-    .js .hero-track::after { content: ""; display: block; height: 240vh; }
+    .js .hero-track::after { content: ""; display: block; height: 300vh; }
     .js .hero-track .hero { position: sticky; top: var(--hero-top, 0px); }
 }
 .hero {
@@ -364,6 +364,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .hero__side--right { right: var(--gutter); top: 8px; }
 .hero__side--left { left: calc(var(--gutter) + 24px); top: clamp(170px, 25vh, 250px); }
+
+/* Neutrón que sueltan las manos y punto donde aterriza (neutron.ts) */
+.neutron { position: fixed; left: 0; top: 0; z-index: 30; visibility: hidden; pointer-events: none; transform-origin: 0 0; }
+.neutron-dot {
+    position: relative; display: inline-block; width: 12px; height: 12px; margin-left: 14px; border-radius: 50%; vertical-align: -1px; opacity: 0;
+    background: radial-gradient(circle, #fff 12%, #5fdcff 45%, #2b8cff); box-shadow: 0 0 14px 3px rgba(43, 140, 255, .55);
+}
+.neutron-dot.is-on { opacity: 1; }
+.neutron-dot.is-on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid #2b8cff; animation: neutron-land 1s var(--ease) both; }
+@keyframes neutron-land { from { transform: scale(1); opacity: .9; } to { transform: scale(9); opacity: 0; } }
 
 /* Escena: las manos (película sin fondo). El punto de encuentro, al 60 % del alto, va al centro del espacio */
 .hero__stage {
