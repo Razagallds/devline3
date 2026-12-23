@@ -1,11 +1,12 @@
 # Configuración del proyecto en Cloudflare Pages.
 # Con este archivo, los bindings y las variables de texto se definen aquí y no en el panel.
-# Las claves (RESEND_API_KEY, ANTHROPIC_API_KEY...) NO van aquí: el repositorio es público.
+# Las claves (RESEND_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY...) NO van aquí: el repositorio es público.
 # Se agregan en Cloudflare > Settings > Variables and Secrets, como Secret.
 name = "devline"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-01"
 
-# Workers AI: el asistente de la web (api/chat.ts) lo usa cuando no hay ANTHROPIC_API_KEY
+# Workers AI: el asistente de la web (api/chat.ts) lo usa si no hay clave de Claude ni de
+# Gemini, o si esos fallan
 [ai]
 binding = "AI"

@@ -77,6 +77,9 @@ Plan gratuito: sin tarjeta, uso comercial permitido, ancho de banda ilimitado y 
      gratis en [upstash.com](https://upstash.com) (Redis) y agrega `UPSTASH_REDIS_REST_URL` y
      `UPSTASH_REDIS_REST_TOKEN`. Sin Redis, cada mensaje queda en los logs de la función
      (Pages → Functions → Real-time logs).
+   - Opcional, para que el asistente use otra IA en lugar de Workers AI: `GEMINI_API_KEY`
+     ([Google AI Studio](https://aistudio.google.com), con cuota gratis) o `ANTHROPIC_API_KEY` (Claude, de pago).
+     Agrégala también en *Preview* para probarla en las ramas.
    - Opcional: `CONTACT_TO` y `CONTACT_FROM` si quieres cambiar el destinatario o el remitente.
    - Las claves van siempre como *Secret* en el panel, nunca en `wrangler.toml` (el repositorio es público).
      Lo que no es secreto (bindings y variables de texto) se define en `wrangler.toml`, no en el panel.
@@ -178,6 +181,6 @@ La portada usa la oscura porque su banda es oscura.
 - [ ] Conectar el dominio en Cloudflare Pages (reemplaza al sitio anterior; las URLs `.html` antiguas redirigen solas).
 - [ ] Activar Web Analytics en Cloudflare Pages (y, si quieres eventos de clic, poner el ID de GA4 en `src/config.ts`).
 - [ ] Probar el formulario en producción: debe llegar a `devline100@gmail.com`.
-- [ ] Google Search Console: verificar el dominio y enviar `https://devline.com.pe/sitemap.xml`.
+- [ ] Google Search Console: verificar el dominio y enviar `https://devline.net.pe/sitemap.xml`.
 - [ ] Google Business Profile con el mismo nombre, teléfono y web (SEO local).
 - [ ] Validar los datos estructurados en https://search.google.com/test/rich-results

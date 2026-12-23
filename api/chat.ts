@@ -1,8 +1,10 @@
 /**
  * POST /api/chat: asistente de la web. Responde preguntas sobre DevLine y Nova POS con IA.
  *
- * Proveedor: Claude si hay ANTHROPIC_API_KEY; si no, Workers AI de Cloudflare (gratis dentro de
- * su cuota diaria, útil para pruebas). Las reglas, el conocimiento y los límites son los mismos.
+ * Proveedores, en este orden: Claude (si hay ANTHROPIC_API_KEY), Gemini (si hay GEMINI_API_KEY) y
+ * Workers AI de Cloudflare. Si uno falla o agota su cuota, responde el siguiente. Las reglas, el
+ * conocimiento y los límites son los mismos. La cabecera X-Asistente dice cuál respondió y
+ * por qué falló el anterior (p. ej. "gemini:429, workers-ai": Gemini sin cuota, respondió Workers AI).
  *
  * Funciona en Cloudflare Pages (functions/api/chat.ts) y en `npm run dev` (astro.config.ts),
  * igual que api/contacto.ts. Lo que sabe el asistente se arma con los mismos datos que muestra
@@ -12,8 +14,10 @@
  * Variables de entorno (Cloudflare Pages > Settings > Variables and Secrets):
  *   ANTHROPIC_API_KEY   opcional (como Secret). Clave de https://platform.claude.com: usa Claude
  *   CHAT_MODEL          opcional. Modelo de Claude; por defecto claude-opus-5-5
- *   AI                  binding de Workers AI (definido en wrangler.toml):
- *                       se usa cuando no hay ANTHROPIC_API_KEY
+ *   GEMINI_API_KEY      opcional (como Secret). Clave de https://aistudio.google.com: usa Gemini.
+ *                       En el plan gratuito, Google puede revisar y usar las conversaciones
+ *   CHAT_GEMINI_MODEL   opcional. Modelo de Gemini; por defecto gemini-3.5-flash-lite
+ *   AI                  binding de Workers AI (definido en wrangler.toml): el último de la lista
  *   CHAT_WORKERS_MODEL  opcional. Modelo de Workers AI; por defecto @cf/meta/llama-3.3-70b-instruct-fp8-fast
  *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
  *                       opcionales: límite de mensajes por IP y por día exacto (sin Redis se
@@ -36,6 +40,7 @@ import { allowed, clientIp, isSameOrigin, readBody } from '../src/lib/request.js
 import { redisClient, sha1, type Env } from './contacto.js';
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_WORKERS_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_TURNS = 16; // mensajes por conversación (usuario + asistente)
 const MAX_USER_CHARS = 600; // por mensaje del visitante
@@ -45,6 +50,7 @@ const RATE_PER_HOUR = 30; // mensajes por hora y por IP
 const RATE_PER_DAY = 400; // mensajes por día en toda la web: tope de gasto (exacto solo con Redis)
 
 const FALLBACK_REPLY = `Ahora no puedo responder. Escríbenos por WhatsApp al ${site.phone} y te atendemos directamente.`;
+const REFUSAL_REPLY = `Eso no lo puedo responder por aquí. Si es sobre un proyecto, escríbenos por WhatsApp al ${site.phone}.`;
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -84,9 +90,9 @@ export async function handlePost(request: Request, env: ChatEnv): Promise<Respon
         return json({ error: err instanceof Error ? err.message : 'Mensaje no válido.' }, 400);
     }
 
-    const apiKey = env.ANTHROPIC_API_KEY;
-    if (!apiKey && !env.AI) {
-        console.error('[chat] no hay proveedor: falta ANTHROPIC_API_KEY o el binding "AI" de Workers AI');
+    const providers = providersFor(env);
+    if (!providers.length) {
+        console.error('[chat] no hay proveedor: falta ANTHROPIC_API_KEY, GEMINI_API_KEY o el binding "AI" de Workers AI');
         return json({ error: FALLBACK_REPLY }, 503);
     }
 
@@ -102,11 +108,36 @@ export async function handlePost(request: Request, env: ChatEnv): Promise<Respon
         return json({ error: FALLBACK_REPLY }, 429);
     }
 
-    return apiKey ? askClaude(apiKey, env, messages) : askWorkersAI(env.AI!, env, messages);
+    const trace: string[] = [];
+    for (const { name, ask } of providers) {
+        const result = await ask(messages);
+        if ('reply' in result) return json({ reply: result.reply }, 200, { 'X-Asistente': [...trace, name].join(', ') });
+        trace.push(`${name}:${result.fail}`);
+    }
+    return json({ error: FALLBACK_REPLY }, 502, { 'X-Asistente': trace.join(', ') });
+}
+
+/** El texto, o por qué falló: código HTTP, "vacio" o "error" (el detalle queda en los logs). */
+type Result = { reply: string } | { fail: string };
+
+/** Un proveedor de IA. */
+interface Provider {
+    name: string;
+    ask(messages: ChatMessage[]): Promise<Result>;
+}
+
+/** Proveedores configurados, por orden de preferencia. */
+function providersFor(env: ChatEnv): Provider[] {
+    const { ANTHROPIC_API_KEY: claudeKey, GEMINI_API_KEY: geminiKey, AI: ai } = env;
+    const providers: Provider[] = [];
+    if (claudeKey) providers.push({ name: 'claude', ask: (m) => askClaude(claudeKey, env, m) });
+    if (geminiKey) providers.push({ name: 'gemini', ask: (m) => askGemini(geminiKey, env, m) });
+    if (ai) providers.push({ name: 'workers-ai', ask: (m) => askWorkersAI(ai, env, m) });
+    return providers;
 }
 
 /** Respuesta con Claude (API de Anthropic). */
-async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Promise<Response> {
+async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Promise<Result> {
     const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 45_000 });
     try {
         const response = await client.beta.messages.create({
@@ -121,13 +152,13 @@ async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Pro
         });
 
         if (response.stop_reason === 'refusal') {
-            return json({ reply: `Eso no lo puedo responder por aquí. Si es sobre un proyecto, escríbenos por WhatsApp al ${site.phone}.` }, 200);
+            return { reply: REFUSAL_REPLY };
         }
         const reply = response.content
             .flatMap((block) => (block.type === 'text' ? [block.text] : []))
             .join('')
             .trim();
-        return json({ reply: reply || FALLBACK_REPLY }, 200);
+        return reply ? { reply } : { fail: 'vacio' };
     } catch (err) {
         if (err instanceof Anthropic.RateLimitError) {
             console.error('[chat] límite de uso del API de Claude', err.message);
@@ -138,29 +169,74 @@ async function askClaude(apiKey: string, env: Env, messages: ChatMessage[]): Pro
         } else {
             console.error('[chat] error inesperado', err);
         }
-        return json({ error: FALLBACK_REPLY }, 502);
+        return { fail: err instanceof Anthropic.APIError && err.status ? String(err.status) : 'error' };
     }
 }
+
+/** Lo que se usa de la respuesta de Gemini. */
+interface GeminiResponse {
+    candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
+    promptFeedback?: { blockReason?: string };
+}
+
+/** Respuesta con Gemini (API de Google, models.generateContent). */
+async function askGemini(apiKey: string, env: Env, messages: ChatMessage[]): Promise<Result> {
+    const model = env.CHAT_GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+    try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SYSTEM_PROMPT + REMINDER }] },
+                contents: messages.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
+                // Sin temperature: los modelos Gemini 3 ya no la usan. El tope incluye lo que "piensa"
+                generationConfig: { maxOutputTokens: 2_000 },
+            }),
+            signal: AbortSignal.timeout(20_000),
+        });
+        if (!res.ok) {
+            // 400 clave no válida, 404 modelo inexistente, 429 cuota agotada
+            console.error(`[chat] Gemini (${model}) respondió ${res.status}`, (await res.text()).slice(0, 300));
+            return { fail: String(res.status) };
+        }
+        const data = (await res.json()) as GeminiResponse;
+        const candidate = data.candidates?.[0];
+        const reply = (candidate?.content?.parts ?? [])
+            .flatMap((part) => (part.text && !part.thought ? [part.text] : []))
+            .join('')
+            .trim();
+        if (reply) return { reply };
+        if (data.promptFeedback?.blockReason || BLOCKED.has(candidate?.finishReason ?? '')) return { reply: REFUSAL_REPLY };
+        console.error(`[chat] Gemini (${model}) no devolvió texto`, JSON.stringify(data).slice(0, 300));
+        return { fail: 'vacio' };
+    } catch (err) {
+        console.error(`[chat] error al llamar a Gemini (${model})`, err);
+        return { fail: 'error' };
+    }
+}
+
+/** Motivos por los que Gemini se niega a responder (no son fallos: no se pasa al siguiente). */
+const BLOCKED = new Set(['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'RECITATION']);
 
 /**
  * Respuesta con Workers AI (modelos abiertos en la red de Cloudflare). Formato de chat estándar:
  * { messages: [{ role: 'system' | 'user' | 'assistant', content }] } -> { response: string }.
  */
-async function askWorkersAI(ai: WorkersAI, env: Env, messages: ChatMessage[]): Promise<Response> {
+async function askWorkersAI(ai: WorkersAI, env: Env, messages: ChatMessage[]): Promise<Result> {
     const model = env.CHAT_WORKERS_MODEL || DEFAULT_WORKERS_MODEL;
     try {
         const result = await ai.run(model, {
-            messages: [{ role: 'system', content: SYSTEM_PROMPT + WORKERS_EXTRA }, ...messages],
+            messages: [{ role: 'system', content: SYSTEM_PROMPT + REMINDER }, ...messages],
             max_tokens: 700,
             temperature: 0.3,
         });
         const reply = textFrom(result);
         if (!reply) console.error(`[chat] Workers AI (${model}) no devolvió texto`, JSON.stringify(result).slice(0, 300));
-        return json({ reply: reply || FALLBACK_REPLY }, 200);
+        return reply ? { reply } : { fail: 'vacio' };
     } catch (err) {
         // Incluye cuota diaria agotada y modelo inexistente: el mensaje queda en los logs de Cloudflare
         console.error(`[chat] error de Workers AI (${model})`, err);
-        return json({ error: FALLBACK_REPLY }, 502);
+        return { fail: 'error' };
     }
 }
 
@@ -205,8 +281,8 @@ function json(data: unknown, status: number, headers: Record<string, string> = {
 
 // ------------------------------------------------------------------ conocimiento del asistente
 
-/** Recordatorio para los modelos abiertos, que tienden a alargarse o cambiar de idioma. */
-const WORKERS_EXTRA = `
+/** Recordatorio para Gemini y Workers AI, que tienden a alargarse o a prometer de más. */
+const REMINDER = `
 ## Recordatorio final
 Responde SIEMPRE en español, en un máximo de 120 palabras, solo con datos de este mensaje. Si no está aquí, dilo y ofrece WhatsApp (${site.phone}).
 Nunca confirmes una integración, marca o función que no esté escrita arriba con su nombre. Ejemplos:
