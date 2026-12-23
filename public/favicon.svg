@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <style>
-    .o { stroke: #0B0F1A; }
-    @media (prefers-color-scheme: dark) { .o { stroke: #F3F3F0; } }
-  </style>
-  <path class="o" d="M20 4.5L35.5 12.25V27.75L20 35.5L4.5 27.75V12.25L20 4.5Z" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M20 15.5L27.5 19.75V28.25L20 32.5L12.5 28.25V19.75L20 15.5Z" fill="#2340FF"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 3.6L35.2 11.6V28.4L20 36.4L4.8 28.4V11.6Z" fill="none" stroke="#0db4e6" stroke-width="3"/><path d="M20 12.2L27 16.4V24L20 28.2L13 24V16.4Z" fill="#7a5cf6"/></svg>

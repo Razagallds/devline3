@@ -109,13 +109,14 @@ Ver `.env.example` para la lista completa de variables.
 
 ## Tareas frecuentes
 
-**Cambiar el color de marca:** al inicio de `src/styles/app.css` edita `--brand` (núcleo del logo) y
+**Cambiar el color de marca:** al inicio de `src/styles/app.css` edita `--logo-*` (logo) y
 `--accent` (texto y detalles) en los dos bloques, el claro (`:root`) y el oscuro (`:root[data-theme="dark"]`),
-y el `fill` de `public/favicon.svg`. Todos los colores son variables: no escribas colores sueltos en los estilos.
+y ejecuta `npm run logo` si cambias el logo (`src/lib/logo.ts`). Todos los colores son variables: no escribas colores sueltos en los estilos.
 
-**Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s y luego un ambiente
-en bucle (brazos, chispa, estrellas, partículas) que se pausa fuera de pantalla. Con "reducir movimiento" o si el
-script no carga, `main.ts` muestra el hero con la entrada simple de CSS. Los tiempos están en la línea de tiempo `intro`.
+**Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s, ambiente en bucle
+(estrellas y partículas) y manos que avanzan con el scroll mientras el hero queda fijo. Las manos salen de un video
+convertido en fotogramas con `python3 tools/build-film.py video.mp4`; el largo del recorrido es la altura de
+`.hero-track::after` en `app.css`. Con "reducir movimiento" o sin WebGL queda la imagen inicial.
 
 **Animaciones de las secciones:** `src/scripts/sections.ts` (GSAP + ScrollTrigger, en todas las páginas).
 Toma el control de `data-reveal`: los títulos suben palabra por palabra, las capturas se descubren con una
@@ -171,8 +172,8 @@ La portada usa la oscura porque su banda es oscura.
 `public/assets/img/work/nova-pos/demo-poster.webp`. Es una grabación de NovaPos Web con sus datos de prueba
 (Playwright + ffmpeg). Si cambias el video, actualiza la duración en `nova-pos.astro` (texto y Schema VideoObject).
 
-**Regenerar la imagen para redes de la portada o los logos:** abre `tools/brand-assets.html?v=og`
-(o `mark`, `touch`, `logo`, `logo-dark`) y haz una captura al tamaño indicado.
+**Logo:** el dibujo está en `src/lib/logo.ts` y sus colores en `--logo-*` (`app.css`). `npm run logo` regenera el
+favicon, los PNG sin fondo y la imagen para redes de la portada.
 
 ## Antes de publicar
 

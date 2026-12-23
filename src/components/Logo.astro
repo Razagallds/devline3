@@ -1,11 +1,20 @@
 ---
-/** Marca DevLine: hexágono de contorno + núcleo sólido en color de acento. */
+/**
+ * Logo de DevLine (dibujo en lib/logo.ts). Los colores salen de las variables --logo-* de
+ * app.css: siguen el tema y, con `.brand--light`, usan los originales para fondo oscuro.
+ */
+import { logoInner, VIEWBOX } from '../lib/logo';
+
 interface Props {
     class?: string;
+    /** Único por página: identifica el degradado. */
+    id: string;
 }
-const { class: className = 'logo-mark' } = Astro.props;
+const { class: className, id } = Astro.props;
+const inner = logoInner({
+    text: 'var(--logo-text)', from: 'var(--logo-from)', to: 'var(--logo-to)',
+    line: 'var(--logo-line)', core: 'var(--logo-core)',
+}, id).replace(/stop-color="(var\([^)]+\))"/g, 'style="stop-color:$1"')
+    .replace(/(fill|stroke)="(var\([^)]+\))"/g, 'style="$1:$2"');
 ---
-<svg class={className} viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false">
-    <path d="M20 4.5L35.5 12.25V27.75L20 35.5L4.5 27.75V12.25L20 4.5Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-    <path class="logo-core" d="M20 15.5L27.5 19.75V28.25L20 32.5L12.5 28.25V19.75L20 15.5Z"/>
-</svg>
+<svg class:list={['logo', className]} viewBox={VIEWBOX} aria-hidden="true" focusable="false" set:html={inner} />

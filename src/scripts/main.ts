@@ -7,9 +7,6 @@ interface ParallaxLayer {
     depth: number;
     x: number;
     y: number;
-    spark: boolean;
-    /** 1 = brazo robot, -1 = brazo humano, 0 = resto. */
-    magnet: number;
 }
 
 interface ContactResponse {
@@ -84,25 +81,20 @@ if ('IntersectionObserver' in window && !reduceMotion) {
 /* ---------- Parallax con el cursor (solo hero, solo escritorio) ---------- */
 if (hero && finePointer && !reduceMotion) {
     // data-parallax="d": se mueve con el cursor (d negativo = sentido vertical opuesto).
-    // Los brazos además se acercan entre sí cuando el cursor se acerca al centro.
     const layers: ParallaxLayer[] = [...hero.querySelectorAll<HTMLElement>('[data-parallax]')].map((el) => ({
         el,
         depth: parseFloat(el.dataset.parallax ?? '') || 0,
         x: 0,
         y: 0,
-        spark: el.dataset.parallax === 'spark',
-        magnet: el.closest('.hero__arm--robot') ? 1 : el.closest('.hero__arm--human') ? -1 : 0,
     }));
     let tx = 0;
     let ty = 0;
-    let near = 0;
     let raf = 0;
     const tick = () => {
         let moving = false;
         layers.forEach((l) => {
-            // La chispa sigue el punto medio entre ambos brazos
-            const gx = l.spark ? tx * 16 : l.magnet ? tx * 16 + l.magnet * near * 8 : tx * l.depth * 14;
-            const gy = l.spark ? 0 : ty * l.depth * (l.magnet ? 10 : 9);
+            const gx = tx * l.depth * 14;
+            const gy = ty * l.depth * 9;
             l.x += (gx - l.x) * 0.08;
             l.y += (gy - l.y) * 0.08;
             if (Math.abs(gx - l.x) > 0.05 || Math.abs(gy - l.y) > 0.05) moving = true;
@@ -114,13 +106,11 @@ if (hero && finePointer && !reduceMotion) {
         const r = hero.getBoundingClientRect();
         tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
         ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
-        near = 1 - Math.min(1, Math.hypot(tx, ty));
         if (!raf) raf = requestAnimationFrame(tick);
     });
     hero.addEventListener('pointerleave', () => {
         tx = 0;
         ty = 0;
-        near = 0;
         if (!raf) raf = requestAnimationFrame(tick);
     });
 }

@@ -1,6 +1,6 @@
 /**
  * Imágenes para redes sociales (1200x630) generadas al construir el sitio.
- * Mismo diseño que public/assets/img/brand/og-default.jpg: papel, retícula,
+ * La de la portada (og-default.jpg) se genera con `npm run logo`. Diseño: papel, retícula,
  * órbitas, logo y título grande; en proyectos se añade una captura real.
  *
  * satori convierte el diseño en SVG (con las tipografías de la marca) y sharp lo pasa a PNG.
@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import satori from 'satori';
 import sharp from 'sharp';
 import { site } from '../config';
+import { LIGHT, logoSvg, RATIO } from './logo';
 
 const require = createRequire(import.meta.url);
 const font = (file: string) => readFileSync(require.resolve(file));
@@ -47,11 +48,11 @@ async function screenshot(publicPath: string, width = 620): Promise<string> {
     return `data:image/png;base64,${png.toString('base64')}`;
 }
 
-const mark = (size: number) =>
-    svg({ width: size, height: size, viewBox: '0 0 40 40', fill: 'none' }, [
-        el('path', { d: 'M20 4.5L35.5 12.25V27.75L20 35.5L4.5 27.75V12.25L20 4.5Z', stroke: C.ink, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }),
-        el('path', { d: 'M20 15.5L27.5 19.75V28.25L20 32.5L12.5 28.25V19.75L20 15.5Z', fill: C.accent }),
-    ]);
+/** Logo en PNG al doble de tamaño (satori no admite degradados SVG con letras a medida). */
+const LOGO_W = 150;
+const logo = await sharp(Buffer.from(logoSvg(LIGHT, LOGO_W * 2))).png().toBuffer();
+const logoSrc = `data:image/png;base64,${logo.toString('base64')}`;
+const logoH = Math.round(LOGO_W / RATIO);
 
 export async function renderOg(card: OgCard): Promise<Buffer> {
     const withImage = Boolean(card.image);
@@ -98,9 +99,7 @@ export async function renderOg(card: OgCard): Promise<Buffer> {
             display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
             position: 'absolute', left: 80, right: 80, top: 64, bottom: 56,
         },
-            h('div', { display: 'flex', alignItems: 'center', gap: 14, fontSize: 34, fontWeight: 800, letterSpacing: '-0.035em' },
-                mark(46),
-                h('div', { display: 'flex' }, 'Dev', h('span', { color: C.accent }, 'Line'))),
+            el('img', { src: logoSrc, width: LOGO_W, height: logoH, style: { width: LOGO_W, height: logoH } }),
             h('div', {
                 display: 'flex', flexWrap: 'wrap', maxWidth: withImage ? 520 : 1000,
                 columnGap: Math.round(size * 0.24), rowGap: Math.round(size * 0.04),

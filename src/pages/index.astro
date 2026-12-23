@@ -37,6 +37,8 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
 <Base page={page}>
 
 <!-- ============================== HERO ============================== -->
+<!-- .hero-track da el recorrido de scroll en el que avanzan las manos (scripts/hero-motion.ts) -->
+<div class="hero-track">
 <section class="hero" aria-labelledby="hero-title" data-hero data-hero-motion>
     <svg class="hero__orbits" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-parallax="-1">
         <ellipse class="draw" pathLength="1" cx="720" cy="590" rx="560" ry="140" transform="rotate(-10 720 590)" />
@@ -82,20 +84,12 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
         </ul>
     </div>
 
-    <!-- Escena: brazo robótico + brazo humano que se encuentran en el centro -->
+    <!-- Escena: las manos se encuentran a medida que se baja -->
     <div class="hero__stage" aria-hidden="true">
-        <div class="hero__arms">
-            <div class="hero__arm hero__arm--robot" data-anim="left" style="--d: .5s">
-                <img src="/assets/img/hero/robot-950.webp"
-                     srcset="/assets/img/hero/robot-523.webp 523w, /assets/img/hero/robot-950.webp 950w"
-                     sizes="(min-width: 600px) 56vw, 80vw" width="950" height="600" alt="" fetchpriority="high" data-parallax="1">
-            </div>
-            <div class="hero__arm hero__arm--human" data-anim="right" style="--d: .5s">
-                <img src="/assets/img/hero/human-970.webp"
-                     srcset="/assets/img/hero/human-534.webp 534w, /assets/img/hero/human-970.webp 970w"
-                     sizes="(min-width: 600px) 56vw, 80vw" width="970" height="600" alt="" data-parallax="-1">
-            </div>
-            <div class="hero__spark-anchor" data-parallax="spark"><div class="hero__pulse"></div><div class="hero__spark" data-anim="spark" style="--d: 1.45s"></div></div>
+        <div class="hero__film" data-parallax="0.6">
+            <img class="hero__poster hero__poster--light" src="/assets/img/hero/film/poster-light.webp" width="1440" height="810" alt="">
+            <img class="hero__poster hero__poster--dark" src="/assets/img/hero/film/poster-dark.webp" width="1440" height="810" alt="">
+            <canvas></canvas>
         </div>
     </div>
 
@@ -109,6 +103,7 @@ const stack = ['PHP', 'Laravel', 'JavaScript', 'TypeScript', 'React', 'Vue', 'No
         </ul>
     </div>
 </section>
+</div>
 
 <!-- ============================== SERVICIOS ============================== -->
 <div class="marquee" aria-hidden="true">
