@@ -113,10 +113,10 @@ Ver `.env.example` para la lista completa de variables.
 `--accent` (texto y detalles) en los dos bloques, el claro (`:root`) y el oscuro (`:root[data-theme="dark"]`),
 y ejecuta `npm run logo` si cambias el logo (`src/lib/logo.ts`). Todos los colores son variables: no escribas colores sueltos en los estilos.
 
-**Hero de la portada:** `src/scripts/hero-film.ts`. El video se convierte en fotogramas con
-`tools/build-film.sh video.mp4` (carpeta `public/assets/img/hero/film`) y avanza con el scroll. La duración del
-recorrido es la altura de `.hero` en `app.css`. Con "reducir movimiento", sin JS o en pantallas muy bajas queda
-la imagen inicial.
+**Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s, ambiente en bucle
+(estrellas y partículas) y manos que avanzan con el scroll mientras el hero queda fijo. Las manos salen de un video
+convertido en fotogramas con `python3 tools/build-film.py video.mp4`; el largo del recorrido es la altura de
+`.hero-track::after` en `app.css`. Con "reducir movimiento" o sin WebGL queda la imagen inicial.
 
 **Animaciones de las secciones:** `src/scripts/sections.ts` (GSAP + ScrollTrigger, en todas las páginas).
 Toma el control de `data-reveal`: los títulos suben palabra por palabra, las capturas se descubren con una

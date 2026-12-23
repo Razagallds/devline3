@@ -1,7 +1,7 @@
 /**
  * Efectos de interacción y contenido (todas las páginas), con GSAP.
  *
- * - Auroras boreales (aurora.ts) en el CTA final.
+ * - Auroras boreales (aurora.ts) en el hero oscuro y el CTA final.
  * - Contadores: los precios suben desde 0 al aparecer.
  * - Tarjetas 3D: proyectos, servicios, planes y beneficios se inclinan hacia el puntero.
  * - Botones magnéticos: se acercan un poco al cursor y vuelven con rebote.
@@ -23,13 +23,13 @@ const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /* ================================ Auroras ================================ */
 
-// CTA final; la banda de Nova POS la agrega sections.ts
-document.querySelectorAll<HTMLElement>('.cta').forEach((el, i) => {
+// Hero de la portada (solo se ve en modo oscuro) y CTA final; la banda de Nova POS la agrega sections.ts
+document.querySelectorAll<HTMLElement>('.cta, .hero').forEach((el, i) => {
     const holder = document.createElement('div');
     holder.className = 'sky-holder sky-holder--back';
     holder.setAttribute('aria-hidden', 'true');
     el.prepend(holder);
-    addAurora(holder, i + 1, false);
+    addAurora(holder, i + 1, el.matches('.hero'));
 });
 
 /* =============================== Contadores =============================== */

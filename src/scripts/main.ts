@@ -2,12 +2,20 @@
 import './loader'; // primero: pausa las animaciones mientras está la pantalla de carga
 import { trackEvent } from './analytics';
 
+interface ParallaxLayer {
+    el: HTMLElement;
+    depth: number;
+    x: number;
+    y: number;
+}
+
 interface ContactResponse {
     success: boolean;
     message: string;
 }
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /* ---------- Header: estado al hacer scroll ---------- */
 const header = document.querySelector<HTMLElement>('[data-header]');
@@ -42,8 +50,8 @@ const hero = document.querySelector<HTMLElement>('[data-hero]');
 if (hero) {
     // Doble rAF: garantiza que el estado inicial se pinte antes de animar
     const start = () => hero.classList.add('is-ready');
-    if (hero.hasAttribute('data-hero-film') && !reduceMotion) {
-        // La portada tiene su propia animación (hero-film.ts, con GSAP). Respaldo por si no carga.
+    if (hero.hasAttribute('data-hero-motion') && !reduceMotion) {
+        // La portada tiene su propia animación (hero-motion.ts, con GSAP). Respaldo por si no carga.
         setTimeout(() => { if (!hero.classList.contains('is-gsap')) start(); }, 1200);
     } else {
         requestAnimationFrame(() => requestAnimationFrame(start));
@@ -68,6 +76,43 @@ if ('IntersectionObserver' in window && !reduceMotion) {
     revealables.forEach((el) => io.observe(el));
 } else {
     revealables.forEach((el) => el.classList.add('is-in'));
+}
+
+/* ---------- Parallax con el cursor (solo hero, solo escritorio) ---------- */
+if (hero && finePointer && !reduceMotion) {
+    // data-parallax="d": se mueve con el cursor (d negativo = sentido vertical opuesto).
+    const layers: ParallaxLayer[] = [...hero.querySelectorAll<HTMLElement>('[data-parallax]')].map((el) => ({
+        el,
+        depth: parseFloat(el.dataset.parallax ?? '') || 0,
+        x: 0,
+        y: 0,
+    }));
+    let tx = 0;
+    let ty = 0;
+    let raf = 0;
+    const tick = () => {
+        let moving = false;
+        layers.forEach((l) => {
+            const gx = tx * l.depth * 14;
+            const gy = ty * l.depth * 9;
+            l.x += (gx - l.x) * 0.08;
+            l.y += (gy - l.y) * 0.08;
+            if (Math.abs(gx - l.x) > 0.05 || Math.abs(gy - l.y) > 0.05) moving = true;
+            l.el.style.transform = `translate3d(${l.x.toFixed(2)}px, ${l.y.toFixed(2)}px, 0)`;
+        });
+        raf = moving ? requestAnimationFrame(tick) : 0;
+    };
+    hero.addEventListener('pointermove', (e) => {
+        const r = hero.getBoundingClientRect();
+        tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        if (!raf) raf = requestAnimationFrame(tick);
+    });
+    hero.addEventListener('pointerleave', () => {
+        tx = 0;
+        ty = 0;
+        if (!raf) raf = requestAnimationFrame(tick);
+    });
 }
 
 /* ---------- Formularios (contacto y demo de Nova POS) ---------- */
