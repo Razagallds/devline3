@@ -356,6 +356,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: clamp(22px, 3.4vh, 32px); }
 
+.hero__lead { text-shadow: 0 0 10px var(--paper), 0 0 22px var(--paper); }  /* legible sobre la mano */
 .hero__actions .btn--ghost:not(:hover) { --btn-bg: var(--chip-bg); }  /* legible cuando la energía pasa por detrás */
 
 .hero__side {
@@ -363,7 +364,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     font-size: 10px; letter-spacing: .2em; color: var(--muted); text-align: left;
 }
 .hero__side--right { right: var(--gutter); top: 8px; }
-.hero__side--left { left: calc(var(--gutter) + 24px); top: clamp(170px, 25vh, 250px); }
+.hero__side--left { left: var(--gutter); top: 8px; }
 
 /* Neutrón que sueltan las manos y punto donde aterriza (neutron.ts) */
 .neutron { position: fixed; left: 0; top: 0; z-index: 30; visibility: hidden; pointer-events: none; transform-origin: 0 0; }
@@ -375,7 +376,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .neutron-dot.is-on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid #2b8cff; animation: neutron-land 1s var(--ease) both; }
 @keyframes neutron-land { from { transform: scale(1); opacity: .9; } to { transform: scale(9); opacity: 0; } }
 
-/* Escena: las manos (película sin fondo). El punto de encuentro, al 60 % del alto, va al centro del espacio */
+/* Escena: las manos (película sin fondo). La esfera nace en el centro del video, que va al centro del espacio */
 .hero__stage {
     position: relative; flex: 1 1 auto; z-index: 1;
     min-height: clamp(200px, 30vh, 330px);
@@ -383,13 +384,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
     pointer-events: none;
 }
 .hero__film {
-    position: absolute; left: 50%; top: 42%;
-    width: clamp(620px, 104vw, 1680px); aspect-ratio: 16 / 9;
-    translate: -50% -60%;
+    position: absolute; left: 50%; top: 44%;
+    width: clamp(620px, 101vw, 2600px); aspect-ratio: 16 / 9; /* de borde a borde: los brazos salen de los lados */
+    translate: -50% -50%;
+}
+@media (min-width: 2570px) {
+    .hero__film { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 }
 .hero__film > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Se desvanecen antes de la franja de clientes (en el canvas lo hace el shader) */
-.hero__poster { -webkit-mask-image: linear-gradient(#000 74%, transparent 88%); mask-image: linear-gradient(#000 74%, transparent 88%); }
+.hero__poster { -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 68%, transparent 78%); mask-image: linear-gradient(transparent, #000 16%, #000 68%, transparent 78%); }
 .hero__film canvas { visibility: hidden; }
 .hero__film.is-on canvas { visibility: visible; }
 .hero__film.is-on .hero__poster,
