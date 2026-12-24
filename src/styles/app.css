@@ -264,7 +264,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
     backdrop-filter: saturate(1.4) blur(14px);
     border-bottom-color: var(--line);
 }
-.site-header.is-open { background: var(--paper); }
+/* Portada: sin desenfoque, que habría que recalcular en cada cuadro sobre las manos en movimiento */
+.page-home .site-header.is-scrolled { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body .site-header.is-open { background: var(--paper); }
 .site-header__inner {
     height: var(--header-h);
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px;

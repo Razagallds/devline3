@@ -18,6 +18,8 @@ export interface Neutron {
     hide(): void;
     /** Radio de referencia (el mayor que tendrá): fija la resolución. */
     size(r: number): void;
+    /** Menos resolución, para equipos lentos. */
+    lite(): void;
 }
 
 const FRAG = `
@@ -36,16 +38,21 @@ void main() {
     // Coordenadas en radios, con la esfera en el origen y "y" hacia arriba
     vec2 p = gl_FragCoord.xy / res * vec2(${BOX_W}., ${BOX_H}.) - vec2(${BOX_W / 2}, ${BOX_H - CENTER_Y});
     float r = length(p);
+    // Fuera del halo y de la estela no hay nada que calcular: ahorra la mayor parte del lienzo
+    if (r > 3.4 && (abs(p.x) > 1.6 || p.y < 0.)) { gl_FragColor = vec4(0.); return; }
     float in1 = smoothstep(1.03, .96, r);
+    float fil = 0., web = 0.;
+    if (r < 1.04) {
     // Red eléctrica sobre la superficie de la esfera, como en el video
     vec3 q = vec3(p, sqrt(max(0., 1. - r * r)));
     float ca = cos(time * .5), sa = sin(time * .5);
     q.xz = mat2(ca, -sa, sa, ca) * q.xz;
     q += .22 * (noise3(q * 3. + time * .4) - .5);
     float n1 = 1. - abs(noise3(q * 3.4 + 5.) * 2. - 1.), n2 = 1. - abs(noise3(q * 5.2 - 7.) * 2. - 1.);
-    float fil = pow(n1, 14.) + .9 * pow(n2, 15.);
-    float web = (pow(n1, 4.) + pow(n2, 4.)) * .45 * in1; // resplandor alrededor de los rayos
+    fil = pow(n1, 14.) + .9 * pow(n2, 15.);
+    web = (pow(n1, 4.) + pow(n2, 4.)) * .45 * in1; // resplandor alrededor de los rayos
     fil = clamp(fil, 0., 1.) * in1;
+    }
     float core = exp(-r * r * 5.) * .35;
     float rim = smoothstep(.72, 1., r) * in1;
     float halo = exp(-max(r - .9, 0.) * 2.4) * (1. - in1) * smoothstep(3.4, 1.6, r);
@@ -90,6 +97,7 @@ export function createNeutron(): Neutron | null {
     document.body.append(canvas);
 
     let base = 1;
+    let quality = 1.25;
     let trail = 0;
     let visible = false;
     const render = () => {
@@ -106,9 +114,10 @@ export function createNeutron(): Neutron | null {
         canvas.style.visibility = 'hidden';
     };
     return {
+        lite() { quality = 0.7; this.size(base); },
         size(r) {
             base = r;
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const dpr = Math.min(window.devicePixelRatio || 1, quality);
             canvas.style.width = `${BOX_W * r}px`;
             canvas.style.height = `${BOX_H * r}px`;
             canvas.width = Math.round(BOX_W * r * dpr);
