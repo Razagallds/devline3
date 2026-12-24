@@ -15,6 +15,8 @@ import './loader'; // primero: pausa las animaciones mientras está la pantalla 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createNeutron } from './neutron';
+import { createFrames } from './film-frames';
+import { isScrolling, onScrollIdle } from './scroll-idle';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -112,11 +114,15 @@ if (hero && !reduce) {
     }
 
     // El ambiente arranca al terminar la intro y se pausa fuera de pantalla (ahorra batería)
+    // y durante el scroll, que ya mueve las manos
     let visible = true;
+    const ambience = () => { if (!intro.isActive()) visible && !isScrolling() ? ambient.play() : ambient.pause(); };
+    window.addEventListener('scroll', ambience, { passive: true });
+    onScrollIdle(ambience);
     intro.eventCallback('onComplete', () => { if (visible) ambient.play(); });
     new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
-        if (!intro.isActive()) visible ? ambient.play() : ambient.pause();
+        ambience();
     }).observe(hero);
 
     film(hero);
@@ -141,27 +147,16 @@ function film(root: HTMLElement): void {
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
     const set = saveData || window.matchMedia('(max-width: 700px)').matches ? 'm' : 'd';
     const { count, fps, w, h } = FILM[set];
-    canvas.width = w;
-    canvas.height = h;
-    const paint = painter(canvas);
+    const paint = painter(canvas, w, h);
     if (!paint) return;
     canvas.addEventListener('webglcontextlost', () => { box.classList.remove('is-on'); stopped = true; });
 
-    const frames: (HTMLImageElement | undefined)[] = new Array(count);
     /** Scroll suavizado (px desde el inicio del hero). */
     const state = { y: 0 };
     let drawn = '';
+    let lastAt = 0;
+    let lite = false;
     let stopped = false;
-
-    /** Fotograma del segundo pedido o, si no llegó todavía, el más cercano. */
-    const nearest = (at: number): number => {
-        const want = Math.min(count - 1, Math.max(0, Math.round(at * fps)));
-        for (let d = 0; d < count; d++) {
-            if (frames[want - d]) return want - d;
-            if (frames[want + d]) return want + d;
-        }
-        return -1;
-    };
 
     // ---------- Recorrido ----------
     // Mientras el hero está fijo corre el video hasta `unpin`; el resto sigue al bajar la página.
@@ -217,20 +212,30 @@ function film(root: HTMLElement): void {
     /** Segundo del video según el avance fijo: el último cuarto es para la caída, que si no pasa muy rápido. */
     const pinnedTime = (p: number) => (p < 0.75 ? (p / 0.75) * 4.1 : mix(4.1, FILM.unpin, (p - 0.75) / 0.25));
 
-    const draw = () => {
+    const draw = (settled = false) => {
         if (stopped) return;
         const light = document.documentElement.dataset.theme !== 'dark';
         const vh = window.innerHeight;
         const t = state.y < pinned
             ? pinnedTime(state.y / pinned)
             : mix(FILM.unpin, count / fps, clamp((state.y - pinned) / (vh * 0.8)));
-        const a = nearest(t);
+        // Entre dos fotogramas se funden ambos, así el avance lento no va a saltos. Si va rápido o
+        // ya se detuvo, uno solo: menos trabajo y sin contornos dobles.
+        const at = Math.min(count - 1, Math.max(0, t * fps));
+        const speed = Math.abs(at - lastAt);
+        lastAt = at;
+        frames.focus(at);
+        const slow = !settled && !lite && speed < 1.2;
+        const lo = Math.floor(at);
+        const x = slow ? smooth(clamp((at - lo - 0.2) / 0.6)) : 0;
+        const pair = x > 0.02 && x < 0.98 && frames.has(lo) && frames.has(lo + 1);
+        const a = pair ? lo : frames.nearest(Math.round(at));
         if (a >= 0) {
-            const [cy, r] = orbAt(a / fps);
+            const [cy, r] = orbAt((pair ? at : a) / fps);
             const hole = neutron && a / fps > 4.35 ? r * 1.12 : 0;
-            const key = `${a}|${light}|${hole > 0}`;
+            const key = `${a}|${pair ? x.toFixed(2) : ''}|${light}|${hole > 0}`;
             if (key !== drawn) {
-                paint(frames[a]!, cy, r, hole, light, area);
+                paint(a, frames.get(a)!, pair ? a + 1 : a, frames.get(pair ? a + 1 : a)!, pair ? x : 0, cy, r, hole, light, area);
                 drawn = key;
                 box.classList.add('is-on');
             }
@@ -243,16 +248,16 @@ function film(root: HTMLElement): void {
         const alpha = clamp((t - 4.2) / 0.15);
         if (alpha <= 0 || done) { neutron.hide(); return; }
         const film = box.getBoundingClientRect();
-        const at = (sec: number) => film.top + film.height * orbAt(sec)[0];
+        const orbTop = (sec: number) => film.top + film.height * orbAt(sec)[0];
         if (state.y < pinned) {
             // Sigue exactamente a la esfera del video, que ya se desprendió
-            neutron.move(film.left + film.width / 2, at(t), radius, clamp((t - 4.4) / 0.35) * 0.5, alpha);
+            neutron.move(film.left + film.width / 2, orbTop(t), radius, clamp((t - 4.4) / 0.35) * 0.5, alpha);
         } else {
             // Baja con la página, se achica y termina junto al número de la sección
             const f = (state.y - pinned) / (landing - pinned);
             const end = dot.getBoundingClientRect();
             const near = smooth(clamp((f - 0.4) / 0.6));
-            const from = at(FILM.unpin) - root.getBoundingClientRect().top + Math.min(0, vh - root.offsetHeight); // donde estaba al soltarse la página
+            const from = orbTop(FILM.unpin) - root.getBoundingClientRect().top + Math.min(0, vh - root.offsetHeight); // donde estaba al soltarse la página
             neutron.move(
                 mix(window.innerWidth / 2, end.left + end.width / 2, near),
                 mix(mix(from, vh * 0.8, smooth(clamp(f / 0.4))), end.top + end.height / 2, smooth(clamp((f - 0.6) / 0.4))),
@@ -260,44 +265,57 @@ function film(root: HTMLElement): void {
             );
         }
     };
-    window.addEventListener('devline:theme', draw);
+    window.addEventListener('devline:theme', () => draw(true));
 
-    // Descarga: 0, 16, 32… y luego los intermedios, para que siempre haya uno cercano.
-    // Con ahorro de datos, solo uno de cada 4.
-    const order: number[] = [];
-    for (let step = 16; step >= (saveData ? 4 : 1); step /= 2) {
-        for (let i = 0; i < count; i += step) if (!order.includes(i)) order.push(i);
-    }
-    const next = async (): Promise<void> => {
-        while (order.length && !stopped) {
-            const i = order.shift()!;
-            const img = new Image();
-            img.src = `${FILM.dir}/${set}/${String(i).padStart(3, '0')}.webp`;
-            try {
-                await img.decode();
-                frames[i] = img;
-                draw();
-            } catch { /* falta un fotograma: se usa el vecino */ }
-        }
+    const frames = createFrames(count, (i) => `${FILM.dir}/${set}/${String(i).padStart(3, '0')}.webp`, saveData ? 4 : 1, () => draw());
+
+    // Si el equipo no alcanza a dibujar a buen ritmo, se baja la resolución (no se nota en movimiento)
+    let full = true;
+    const sharp = (on: boolean) => {
+        if (on === full) return;
+        full = on;
+        paint.resize(on ? w : Math.round(w * 0.6), on ? h : Math.round(h * 0.6));
+        drawn = ''; // cambiar el tamaño borra el lienzo
     };
-    for (let i = 0; i < 6; i++) void next();
+    let slowTicks = 0;
+    let settle = 0;
+    const onMove = () => {
+        const ms = gsap.ticker.deltaRatio(60) * 16.7;
+        if (!lite && frames.ready() && ms < 200) {
+            slowTicks = ms > 27 ? slowTicks + 1 : Math.max(0, slowTicks - 0.5);
+            if (slowTicks > 18) {
+                lite = true;
+                neutron?.lite();
+            }
+        }
+        if (lite) sharp(false);
+        draw();
+        clearTimeout(settle);
+        settle = window.setTimeout(() => { sharp(true); draw(true); }, 120); // al detenerse queda un solo fotograma, nítido
+    };
 
     measure();
     ScrollTrigger.addEventListener('refreshInit', measure);
     gsap.to(state, {
-        y: () => landing, ease: 'none', onUpdate: draw,
-        scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${landing}`, scrub: 0.8, invalidateOnRefresh: true },
+        y: () => landing, ease: 'none', onUpdate: onMove,
+        scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${landing}`, scrub: 0.45, invalidateOnRefresh: true },
     });
 }
 
 /** Zonas del hero en coordenadas del lienzo (0–1): dónde empiezan los clientes y dónde está el párrafo. */
 interface Area { foot: number; text: [x0: number, y0: number, x1: number, y1: number] }
 
+interface Painter {
+    /** Fotogramas `ia` e `ib` (índice e imagen) fundidos según `x`. `cy` y `r`: esfera; `hole`: cuánto se borra. */
+    (ia: number, a: ImageBitmap, ib: number, b: ImageBitmap, x: number, cy: number, r: number, hole: number, light: boolean, area: Area): void;
+    resize(w: number, h: number): void;
+}
+
 /**
- * Prepara WebGL y devuelve la función que pinta un fotograma sin su fondo negro. `cy` y `r` ubican la
- * esfera (en modo claro se dibuja como luz y no como tinta) y `hole` la borra. Radios en anchos del lienzo.
+ * Prepara WebGL y devuelve la función que pinta un fotograma sin su fondo negro. En modo claro la
+ * esfera se dibuja como luz y no como tinta. Radios en anchos del lienzo.
  */
-function painter(canvas: HTMLCanvasElement): ((img: HTMLImageElement, cy: number, r: number, hole: number, light: boolean, area: Area) => void) | null {
+function painter(canvas: HTMLCanvasElement, w: number, h: number): Painter | null {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     if (!gl) return null;
     const shader = (type: number, src: string) => {
@@ -313,9 +331,11 @@ function painter(canvas: HTMLCanvasElement): ((img: HTMLImageElement, cy: number
     // Oscuro: el brillo se vuelve transparencia. Claro: lo brillante se vuelve tinta oscura del mismo tono
     // (las líneas quedan definidas sobre papel) y solo el centro de la energía sigue siendo luz.
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `
-        precision mediump float; varying vec2 uv; uniform sampler2D ta; uniform float light, cy, r, hole, foot; uniform vec4 text;
+        precision mediump float; varying vec2 uv; uniform sampler2D ta, tb; uniform float x;
+        uniform float light, cy, r, hole, foot; uniform vec4 text;
         void main() {
             vec3 a = texture2D(ta, uv).rgb;
+            if (x > 0.) a = mix(a, texture2D(tb, uv).rgb, x);
             float m = max(a.r, max(a.g, a.b)), n = min(a.r, min(a.g, a.b));
             float d = length((uv - vec2(.5, cy)) * vec2(1., .5625));
             float al = pow(clamp((m - .06) / .94, 0., 1.), .9);
@@ -344,20 +364,50 @@ function painter(canvas: HTMLCanvasElement): ((img: HTMLImageElement, cy: number
     const p = gl.getAttribLocation(prog, 'p');
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) {
-        gl.texParameteri(gl.TEXTURE_2D, k, v);
-    }
+    // Dos texturas: los fotogramas pares van en una y los impares en la otra, así al avanzar solo se sube uno
+    const textures = [0, 1].map((unit) => {
+        const t = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) {
+            gl.texParameteri(gl.TEXTURE_2D, k, v);
+        }
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        return t;
+    });
+    const held = [-1, -1];
+    const upload = (i: number, img: ImageBitmap): number => {
+        const unit = i % 2;
+        if (held[unit] !== i) {
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            gl.bindTexture(gl.TEXTURE_2D, textures[unit]!);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            held[unit] = i;
+        }
+        return unit;
+    };
     const at = (name: string) => gl.getUniformLocation(prog, name);
-    const u = { light: at('light'), cy: at('cy'), r: at('r'), hole: at('hole'), foot: at('foot'), text: at('text') };
-    return (img, cy, r, hole, light, area) => {
+    const u = { ta: at('ta'), tb: at('tb'), x: at('x'), light: at('light'), cy: at('cy'), r: at('r'), hole: at('hole'), foot: at('foot'), text: at('text') };
+    const resize = (cw: number, ch: number) => {
+        canvas.width = cw;
+        canvas.height = ch;
+        gl.viewport(0, 0, cw, ch);
+    };
+    resize(w, h);
+    const paint: Painter = (ia, a, ib, b, x, cy, r, hole, light, area) => {
+        const ua = upload(ia, a);
+        const ub = ib === ia ? ua : upload(ib, b);
+        gl.uniform1i(u.ta, ua);
+        gl.uniform1i(u.tb, ub);
+        gl.uniform1f(u.x, x);
         gl.uniform1f(u.foot, area.foot);
         gl.uniform4f(u.text, ...area.text);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
         gl.uniform1f(u.light, light ? 1 : 0);
         gl.uniform1f(u.cy, cy);
         gl.uniform1f(u.r, r);
         gl.uniform1f(u.hole, hole);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
+    paint.resize = resize;
+    return paint;
 }
