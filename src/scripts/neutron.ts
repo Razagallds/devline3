@@ -1,8 +1,8 @@
 /**
  * Neutrón del hero: la esfera de energía que sueltan las manos al final del recorrido.
  *
- * Se dibuja con un shader (nítido a cualquier tamaño y con vida propia) en un <canvas> fijo sobre la
- * página. Baja con el scroll, cruza los clientes y la franja, y aterriza junto al número de la sección
+ * Es el remolino del video (orb-*.webp, de tools/build-film.py) girando, más un halo y una estela que dibuja
+ * un shader, en un <canvas> fijo sobre la página. Baja con el scroll, cruza los clientes y la franja, y aterriza junto al número de la sección
  * "Servicios", donde queda como un punto encendido. La posición la calcula `film()` en hero-motion.ts.
  */
 import { gsap } from 'gsap';
@@ -24,15 +24,11 @@ export interface Neutron {
 
 const FRAG = `
 precision highp float;
-uniform vec2 res; uniform float time, trail, light;
+uniform vec2 res; uniform float time, trail, light; uniform sampler2D orb;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-float noise3(vec3 p) {
-    float z = floor(p.z), f = fract(p.z); f = f * f * (3. - 2. * f);
-    return mix(noise(p.xy + z * vec2(37.2, 17.9)), noise(p.xy + (z + 1.) * vec2(37.2, 17.9)), f);
 }
 void main() {
     // Coordenadas en radios, con la esfera en el origen y "y" hacia arriba
@@ -40,36 +36,30 @@ void main() {
     float r = length(p);
     // Fuera del halo y de la estela no hay nada que calcular: ahorra la mayor parte del lienzo
     if (r > 3.4 && (abs(p.x) > 1.6 || p.y < 0.)) { gl_FragColor = vec4(0.); return; }
-    float in1 = smoothstep(1.03, .96, r);
-    float fil = 0., web = 0.;
-    if (r < 1.04) {
-    // Red eléctrica sobre la superficie de la esfera, como en el video
-    vec3 q = vec3(p, sqrt(max(0., 1. - r * r)));
-    float ca = cos(time * .5), sa = sin(time * .5);
-    q.xz = mat2(ca, -sa, sa, ca) * q.xz;
-    q += .22 * (noise3(q * 3. + time * .4) - .5);
-    float n1 = 1. - abs(noise3(q * 3.4 + 5.) * 2. - 1.), n2 = 1. - abs(noise3(q * 5.2 - 7.) * 2. - 1.);
-    fil = pow(n1, 14.) + .9 * pow(n2, 15.);
-    web = (pow(n1, 4.) + pow(n2, 4.)) * .45 * in1; // resplandor alrededor de los rayos
-    fil = clamp(fil, 0., 1.) * in1;
+    // Remolino: color arriba y recorte abajo en la misma imagen; abarca 1,875 radios
+    vec4 o = vec4(0.);
+    if (r < 1.875) {
+        float an = time * 4.2, ca = cos(an), sa = sin(an);
+        vec2 s = mat2(ca, sa, -sa, ca) * p / 3.75 + .5;
+        s.y = clamp(1. - s.y, .003, .997) * .5;
+        float a = texture2D(orb, vec2(s.x, s.y + .5)).r;
+        o = vec4(clamp(texture2D(orb, s).rgb - light * (1. - a), 0., a), a) * smoothstep(1.875, 1.5, r);
     }
-    float core = exp(-r * r * 5.) * .35;
-    float rim = smoothstep(.72, 1., r) * in1;
-    float halo = exp(-max(r - .9, 0.) * 2.4) * (1. - in1) * smoothstep(3.4, 1.6, r);
-    // Estela: se afina hacia arriba
-    float up = max(p.y, 0.), len = 1.5 + 7. * trail;
-    float w = .85 * (1. - clamp(up / len, 0., 1.));
-    float t = exp(-pow(p.x / max(w, .02), 2.) * 1.8) * pow(1. - clamp(up / len, 0., 1.), 1.6) * step(0., p.y) * trail * (1. - in1);
-    t *= .65 + .5 * noise(vec2(p.x * 5., p.y * 1.6 - time * 5.));
-    float al = clamp(in1 * .88 + core + rim * .4 + (halo * .5 + t * .8), 0., 1.);
-    vec3 outer = mix(vec3(.16, .52, 1.), vec3(.05, .36, .95), light);
-    vec3 body = mix(vec3(.05, .34, .82), vec3(.32, .85, 1.), clamp(rim * .9 + fil * .5 + web, 0., 1.));
-    vec3 c = mix(outer, body, in1);
-    c = mix(c, vec3(1.), clamp(core * .5 + fil * .85 + rim * .25, 0., 1.));
-    gl_FragColor = vec4(c * al, al);
+    float halo = exp(-max(r - .9, 0.) * 2.2) * smoothstep(3.4, 1.4, r) * .42;
+    // Estela: se afina hacia arriba y pasa de celeste a rosa, como en el video
+    float up = max(p.y, 0.), len = 1.5 + 7. * trail, k = clamp(up / len, 0., 1.);
+    float w = .75 * (1. - k);
+    float sway = (noise(vec2(p.y * .9 - time * 2.5, 3.)) - .5) * .5 * k;
+    float t = exp(-pow((p.x + sway) / max(w, .02), 2.) * 1.8) * pow(1. - k, 1.4) * step(0., p.y) * trail;
+    t *= .6 + .6 * noise(vec2(p.x * 5., p.y * 1.6 - time * 5.));
+    float al = clamp(halo + t * .75, 0., 1.);
+    vec3 c = mix(mix(vec3(.16, .8, .95), vec3(.1, .6, .95), light), vec3(.95, .15, .45), smoothstep(.35, .9, k));
+    // El remolino va encima del halo y la estela
+    vec4 back = vec4(c * al, al) * (1. - o.a);
+    gl_FragColor = o + back;
 }`;
 
-export function createNeutron(): Neutron | null {
+export function createNeutron(dir: string): Neutron | null {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     if (!gl) return null;
@@ -90,7 +80,21 @@ export function createNeutron(): Neutron | null {
     const p = gl.getAttribLocation(prog, 'p');
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    const u = Object.fromEntries(['res', 'time', 'trail', 'light'].map((k) => [k, gl.getUniformLocation(prog, k)]));
+    const u = Object.fromEntries(['res', 'time', 'trail', 'light', 'orb'].map((k) => [k, gl.getUniformLocation(prog, k)]));
+
+    // Una textura por tema: 0 oscuro, 1 claro
+    (['dark', 'light'] as const).forEach((theme, unit) => {
+        const img = new Image();
+        img.onload = () => {
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+            for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) {
+                gl.texParameteri(gl.TEXTURE_2D, k, v);
+            }
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+        };
+        img.src = `${dir}/orb-${theme}.webp`;
+    });
 
     canvas.className = 'neutron';
     canvas.setAttribute('aria-hidden', 'true');
@@ -104,7 +108,9 @@ export function createNeutron(): Neutron | null {
         gl.uniform2f(u.res!, canvas.width, canvas.height);
         gl.uniform1f(u.time!, gsap.ticker.time % 1000);
         gl.uniform1f(u.trail!, trail);
-        gl.uniform1f(u.light!, document.documentElement.dataset.theme === 'dark' ? 0 : 1);
+        const light = document.documentElement.dataset.theme === 'dark' ? 0 : 1;
+        gl.uniform1f(u.light!, light);
+        gl.uniform1i(u.orb!, light);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     const hide = () => {

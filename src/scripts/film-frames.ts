@@ -6,9 +6,9 @@
  * cercanos a la posición actual y con adelanto en el sentido del scroll. Los lejanos se liberan.
  * Uno de cada KEEP queda siempre listo, por si alguien baja de golpe.
  */
-const AHEAD = 14;
+const AHEAD = 11;
 const BEHIND = 5;
-const KEEP = 8;
+const KEEP = 12;
 const PARALLEL = 4;
 
 export interface Frames {
@@ -60,8 +60,8 @@ export function createFrames(count: number, url: (i: number) => string, step: nu
         }
     };
 
-    // Descarga: 0, 16, 32… y luego los intermedios, para que siempre haya uno cercano
-    const order: number[] = [];
+    // Descarga: los primeros (se ven al entrar), luego 0, 16, 32… y los intermedios, para que siempre haya uno cercano
+    const order: number[] = Array.from({ length: Math.min(14, count) }, (_, i) => i).filter((i) => i % step === 0);
     for (let s = 16; s >= step; s /= 2) {
         for (let i = 0; i < count; i += s) if (!order.includes(i)) order.push(i);
     }
