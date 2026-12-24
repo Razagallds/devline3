@@ -18,3 +18,6 @@ Thumbs.db
 # Capturas locales de revisión (no se suben)
 capturas-cambios/
 .wrangler/
+
+# Python (tools/)
+__pycache__/

@@ -114,13 +114,15 @@ Ver `.env.example` para la lista completa de variables.
 y ejecuta `npm run logo` si cambias el logo (`src/lib/logo.ts`). Todos los colores son variables: no escribas colores sueltos en los estilos.
 
 **Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP) maneja la intro, el ambiente en bucle
-(estrellas y partículas) y en qué momento va la película de los brazos: entran solos al cargar y siguen con el scroll
-mientras el hero queda fijo. Al final sueltan el neutrón (`src/scripts/neutron.ts`), que baja hasta "Servicios".
+(estrellas y partículas) y en qué momento va la película de los brazos: al cargar entran y forman el plasma solos, y
+esperan así, con el plasma girando. Al bajar, el hero queda fijo mientras sueltan el neutrón (`src/scripts/neutron.ts`),
+que baja hasta "Servicios".
 
 - La película la descarga, decodifica y dibuja `src/scripts/film-engine.ts` en un hilo aparte (WebCodecs + WebGL).
   Tiempos y medidas del video: `src/scripts/film-config.ts`.
 - Los videos (oscuro, claro y transparente) se preparan con
   `python3 tools/build-film.py oscuro.mp4 claro.mp4 transparente.webm`.
+- El bucle de espera lo arma `tools/film_idle.py` a partir del segundo del video en que los brazos están casi quietos.
 - La pantalla de carga (`src/scripts/loader.ts`) espera a que todo esté descargado y listo. Otros scripts pueden
   sumarse con `hold()`.
 - El largo del recorrido es la altura de `.hero-track::after` en `app.css`.

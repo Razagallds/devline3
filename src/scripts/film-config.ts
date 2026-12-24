@@ -1,21 +1,29 @@
 /** Video de los brazos del hero (tools/build-film.py). Tiempos en segundos; medidas en anchos o altos del video. */
 export const FILM = {
-    dir: '/assets/img/hero/film3',
+    dir: '/assets/img/hero/film4',
     /** Alto / ancho. */
     ratio: 810 / 1920,
     /** Ancho en píxeles del video chico: hasta ahí no hace falta el grande. */
     small: 1440,
     end: 7.1,
-    /** Hasta aquí los brazos entran solos al cargar; desde aquí manda el scroll. */
+    /** Hasta aquí los brazos se deslizan desde los lados. */
     enter: 0.8,
+    /**
+     * El plasma ya está formado: la animación llega sola hasta aquí y espera, con el plasma girando (el bucle que va
+     * al final del video, ver tools/film_idle.py). Desde aquí manda el scroll. Es el cuadro REF de esa herramienta.
+     */
+    hold: 155 / 30,
     /** La esfera queda sola: el neutrón (neutron.ts) toma su lugar y la del video se borra. */
     handoff: 6.2,
     /** La página se suelta: la esfera ya va cayendo. */
     unpin: 6.7,
     /** Radio de la esfera suelta. */
     radius: 0.0583,
-    /** Imágenes sueltas para navegadores sin WebCodecs (sufijo del juego => cantidad, cuadros por segundo, tamaño). */
-    images: { '': { count: 107, fps: 15, w: 1440, h: 608 }, '-m': { count: 54, fps: 7.5, w: 960, h: 404 } },
+    /**
+     * Imágenes sueltas para navegadores sin WebCodecs (sufijo del juego => cantidad, cuadros del bucle de
+     * espera, que van después, cuadros por segundo y tamaño).
+     */
+    images: { '': { count: 107, idle: 42, fps: 15, w: 1440, h: 608 }, '-m': { count: 54, idle: 21, fps: 7.5, w: 960, h: 404 } },
     /**
      * Entrada: cuánto avanzan los brazos entre un cuadro del video (30 por segundo) y el siguiente, en píxeles de
      * 1920. Es un deslizamiento puro, así que se pueden dibujar las posiciones intermedias: se ve continuo aunque

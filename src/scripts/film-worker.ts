@@ -7,6 +7,7 @@ let engine: Engine | null = null;
 scope.onmessage = ({ data }) => {
     if (data.type === 'init') engine = createEngine(data.canvas, data.options, (m) => scope.postMessage(m));
     else if (data.type === 'seek') engine?.seek(data.t);
+    else if (data.type === 'idle') engine?.idle();
     else if (data.type === 'theme') engine?.theme(data.light);
     else engine?.size(data.w, data.h);
 };

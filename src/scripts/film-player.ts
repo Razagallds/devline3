@@ -10,9 +10,11 @@ export interface FilmPlayer {
     /** Avance de la descarga, 0–1. */
     progress(): number;
     seek(t: number): void;
+    /** Espera con el plasma girando (en FILM.hold), hasta el próximo `seek`. */
+    idle(): void;
     theme(light: boolean): void;
     size(w: number, h: number): void;
-    /** Segundo de la película que se ve en pantalla. */
+    /** Hasta qué segundo se dibujó lo pedido con `seek`. */
     shown(): number;
     /** El lienzo actual (cambia si hubo que salir del worker). */
     canvas(): HTMLCanvasElement;
@@ -37,7 +39,7 @@ export function createPlayer(first: HTMLCanvasElement, set: EngineOptions['set']
         else if (m.type === 'failed') { settle(false); onFail(); }
         else {
             shown = m.t;
-            log?.push([Math.round(performance.now()), m.t]);
+            log?.push([Math.round(performance.now()), m.frame]);
         }
     };
 
@@ -47,6 +49,7 @@ export function createPlayer(first: HTMLCanvasElement, set: EngineOptions['set']
         if (!engine) return;
         send = (m) => {
             if (m.type === 'seek') engine.seek(m.t);
+            else if (m.type === 'idle') engine.idle();
             else if (m.type === 'theme') engine.theme(m.light);
             else if (m.type === 'size') engine.size(m.w, m.h);
         };
@@ -89,6 +92,7 @@ export function createPlayer(first: HTMLCanvasElement, set: EngineOptions['set']
         shown: () => shown,
         canvas: () => canvas,
         seek(t) { if (t !== last.t) { last.t = t; send({ type: 'seek', t }); } },
+        idle: () => send({ type: 'idle' }),
         theme(next) { if (next !== last.light) { last.light = next; send({ type: 'theme', light: next }); } },
         size(w, h) { if (w !== last.w || h !== last.h) { last.w = w; last.h = h; send({ type: 'size', w, h }); } },
     };
