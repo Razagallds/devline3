@@ -5,6 +5,7 @@
  * - Baja completo el video del tema (`*.film`, de tools/build-film.py) y lo decodifica cuadro por cuadro con
  *   WebCodecs, normalmente por hardware. Solo mantiene listos los cuadros cercanos, con adelanto hacia donde se va.
  * - Cada cuadro trae el color arriba y el recorte abajo: al llegar se juntan en una textura con transparencia.
+ * - En la espera (`idle`) el motor mueve solo el bucle del plasma; al volver a `seek` pasa suavemente a la película.
  * - Mientras carga mide cuánto tarda el equipo en preparar un cuadro. Si es lento (por ejemplo, sin aceleración
  *   gráfica) pasa a un modo liviano: el video chico y menos trabajo por cuadro.
  * - Sin WebCodecs, o si el decodificador falla, usa los mismos cuadros como imágenes sueltas.
@@ -15,6 +16,8 @@ export interface EngineOptions { set: '' | '-m'; light: boolean }
 export type ToEngine =
     | { type: 'init'; canvas: OffscreenCanvas; options: EngineOptions }
     | { type: 'seek'; t: number }
+    /** Queda en espera, con el plasma girando, hasta el próximo `seek`. */
+    | { type: 'idle' }
     | { type: 'theme'; light: boolean }
     | { type: 'size'; w: number; h: number };
 export type FromEngine =
@@ -22,20 +25,22 @@ export type FromEngine =
     | { type: 'ready' }
     /** No hay WebGL (o se perdió): queda la imagen fija. */
     | { type: 'failed' }
-    /** Posición recién dibujada, en segundos. */
-    | { type: 'shown'; t: number };
+    /** Segundo hasta el que se está al día con `seek`, y segundo del cuadro que se ve. */
+    | { type: 'shown'; t: number; frame: number };
 
 /** Cuadros listos hacia donde se va y hacia atrás: normal y en modo liviano. */
 const WINDOW = [[14, 7], [7, 1]] as const;
 /** Milisegundos por cuadro a partir de los cuales el equipo se considera lento. */
 const SLOW = 9;
+/** Milisegundos que tarda en pasar de la espera a la película. */
+const FADE = 220;
 /** Cuadros que se envían a decodificar sin esperar respuesta. */
 const QUEUE = 8;
 const STEP_US = 33_333;
 
-interface Index { codec: string; description: string; w: number; h: number; fps: number; gop: number; sizes: number[] }
+interface Index { codec: string; description: string; w: number; h: number; fps: number; /** Cuadros de la película; después van los de la espera. */ main: number; keys: number[]; sizes: number[] }
 /** De dónde salen los cuadros: el video o las imágenes sueltas. */
-interface Source { count: number; fps: number; w: number; h: number; /** Descarga terminada. */ loaded: boolean; pump(): void; close(): void }
+interface Source { count: number; /** Cuadros del bucle de espera: van después de `count`. */ idle: number; fps: number; w: number; h: number; /** Descarga terminada. */ loaded: boolean; pump(): void; close(): void }
 
 export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, options: EngineOptions, post: (m: FromEngine) => void) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }) as WebGLRenderingContext | null;
@@ -74,39 +79,40 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
     };
     // Junta color y recorte. El video oscuro va sobre negro y el claro sobre blanco: al restar ese fondo queda el
     // color ya multiplicado por su transparencia, que es lo que espera el lienzo.
-    const JOIN = `
-        precision highp float; varying vec2 uv; uniform sampler2D t; uniform float light;
-        vec4 joined(vec2 p) {
-            p.y = clamp(p.y, .001, .999) * .5;
+    const buildJoin = () => {
+        const prog = program(`
+        precision highp float; varying vec2 uv; uniform sampler2D t; uniform float light; uniform vec2 px;
+        vec3 color(vec2 p) { return texture2D(t, vec2(p.x, clamp(p.y, px.y * .5, .5 - px.y * .5))).rgb; }
+        void main() {
+            vec2 p = vec2(uv.x, uv.y * .5);
             float al = smoothstep(.02, .98, texture2D(t, vec2(p.x, p.y + .5)).r);
-            return vec4(clamp(texture2D(t, p).rgb - light * (1. - al), 0., al), al);
-        }`;
-    const join = program(`${JOIN} void main() { gl_FragColor = joined(uv); }`, 'attribute vec2 p; varying vec2 uv; void main() { uv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }');
-    // Dibuja en pantalla, con un poco de enfoque para que no se ablande al escalar. En modo liviano los cuadros se
-    // guardan sin juntar: se juntan aquí y sin enfoque
-    const buildShow = () => {
-        const prog = program(`${lite ? '#define LITE\n' : ''}${JOIN}
-        uniform vec2 px; uniform float cy, hole, ratio, slide;
+            vec3 c = color(p);
+            ${lite ? '' : `// Un poco de enfoque, para que no se ablande al escalar a la pantalla
+            c += (c - .25 * (color(p + vec2(px.x, 0.)) + color(p - vec2(px.x, 0.)) + color(p + vec2(0., px.y)) + color(p - vec2(0., px.y)))) * .45;`}
+            gl_FragColor = vec4(clamp(c - light * (1. - al), 0., al), al);
+        }`, 'attribute vec2 p; varying vec2 uv; void main() { uv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }');
+        return { prog, light: gl.getUniformLocation(prog, 'light'), px: gl.getUniformLocation(prog, 'px') };
+    };
+    let join = buildJoin();
+    // Dibuja en pantalla uno o dos cuadros fundidos (`x`)
+    const show = (() => {
+        const prog = program(`
+        precision highp float; varying vec2 uv; uniform sampler2D ta, tb;
+        uniform float x, cy, hole, ratio, slide;
         void main() {
             vec2 s = uv;
             if (slide > 0.) s.x = uv.x < .5 ? min(uv.x + slide, .5) : max(uv.x - slide, .5);
-            #ifdef LITE
-            vec4 c = joined(s);
-            #else
-            vec4 c = texture2D(t, s);
-            vec4 n = texture2D(t, s + vec2(px.x, 0.)) + texture2D(t, s - vec2(px.x, 0.)) + texture2D(t, s + vec2(0., px.y)) + texture2D(t, s - vec2(0., px.y));
-            c = clamp(c + (c - n * .25) * .45, 0., 1.);
-            c.rgb = min(c.rgb, c.a);
-            #endif
-            c *= 1. - smoothstep(.95, 1., uv.y);
+            vec4 c = texture2D(ta, s);
             if (hole > 0.) c *= smoothstep(hole * .8, hole, length((uv - vec2(.5, cy)) * vec2(1., ratio)));
-            gl_FragColor = c;
+            if (x > 0.) c = mix(c, texture2D(tb, uv), x);
+            gl_FragColor = c * (1. - smoothstep(.95, 1., uv.y));
         }`, 'attribute vec2 p; varying vec2 uv; void main() { uv = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0., 1.); }');
         const at = (name: string) => gl.getUniformLocation(prog, name);
-        return { prog, light: at('light'), px: at('px'), cy: at('cy'), hole: at('hole'), ratio: at('ratio'), slide: at('slide') };
-    };
-    let show = buildShow();
-    const joinLight = gl.getUniformLocation(join, 'light');
+        gl.useProgram(prog);
+        gl.uniform1i(at('tb'), 1);
+        gl.uniform1f(at('ratio'), FILM.ratio);
+        return { prog, x: at('x'), cy: at('cy'), hole: at('hole'), slide: at('slide') };
+    })();
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -128,7 +134,7 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
         slots.forEach((s) => { gl.deleteTexture(s.tex); gl.deleteFramebuffer(s.fbo); });
         slots = Array.from({ length: ahead() + behind() + 2 }, () => {
             const tex = texture();
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, lite ? h * 2 : h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
             const fbo = gl.createFramebuffer()!;
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
@@ -145,30 +151,37 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
         const sliding = f * (30 / s.fps) < FILM.slide.length - 1;
         return Math.min(s.count - 1, Math.max(0, sliding ? Math.ceil(f - 0.001) : Math.round(f)));
     };
+    /** Cuadros que conviene tener listos, del más urgente al menos. */
+    function* nearby(): Generator<number> {
+        const { count, idle: loop } = source!;
+        if (idle) {
+            for (let d = 0; d <= ahead(); d++) yield count + (beat + d * stride) % loop;
+            return;
+        }
+        const c = focus();
+        for (let d = 0; d <= ahead(); d++) { const i = c + d * dir; if (i >= 0 && i < count) yield i; }
+        for (let d = 1; d <= behind(); d++) { const i = c - d * dir; if (i >= 0 && i < count) yield i; }
+    }
     const inWindow = (i: number): boolean => {
-        const c = focus();
-        return dir > 0 ? i >= c - behind() && i <= c + ahead() : i >= c - ahead() && i <= c + behind();
+        for (const n of nearby()) if (n === i) return true;
+        return false;
     };
-    /** Cuadros que faltan, del más urgente al menos. */
     function* missing(): Generator<number> {
-        const c = focus();
-        const n = source!.count;
-        for (let d = 0; d <= ahead(); d++) { const i = c + d * dir; if (i >= 0 && i < n && !has(i)) yield i; }
-        for (let d = 1; d <= behind(); d++) { const i = c - d * dir; if (i >= 0 && i < n && !has(i)) yield i; }
+        for (const i of nearby()) if (!has(i)) yield i;
     }
     const store = (i: number, image: TexImageSource) => {
         // Reemplaza a uno libre o que ya no hace falta (hay más lugares que cuadros en la ventana)
-        const slot = slots.find((s) => s.frame < 0) ?? slots.find((s) => !inWindow(s.frame)) ?? slots[0]!;
+        const slot = slots.find((s) => s.frame < 0) ?? slots.find((s) => s.frame !== leaving?.frame && !inWindow(s.frame)) ?? slots[0]!;
         const start = performance.now();
-        gl.bindTexture(gl.TEXTURE_2D, lite ? slot.tex : incoming);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, incoming);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         gl.bindFramebuffer(gl.FRAMEBUFFER, slot.fbo);
-        if (!lite) {
-            gl.viewport(0, 0, source!.w, source!.h);
-            gl.useProgram(join);
-            gl.uniform1f(joinLight, shownLight ? 1 : 0);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        }
+        gl.viewport(0, 0, source!.w, source!.h);
+        gl.useProgram(join.prog);
+        gl.uniform1f(join.light, shownLight ? 1 : 0);
+        gl.uniform2f(join.px, 1 / source!.w, 0.5 / source!.h);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         slot.frame = i;
         // Los primeros cuadros se miden: leer un píxel obliga a terminar el trabajo pendiente
         if (!lite && costs.length < 11) {
@@ -189,7 +202,7 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
         set = '-m';
         source?.close();
         source = null;
-        show = buildShow();
+        join = buildJoin();
         size(wide, high);
         void load();
     };
@@ -203,34 +216,73 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
         queued = true;
         requestAnimationFrame(paint);
     };
+    // La espera: cuadro del bucle y cuándo se pasó a él. Sin tarjeta gráfica avanza de a dos, a la mitad de ritmo
+    let idle = false;
+    let beat = 0;
+    let beatAt = 0;
+    const stride = software ? 2 : 1;
+    /** Cuadro de la espera que se está dejando atrás; `since`: cuándo empezó el fundido. */
+    let leaving: { frame: number; since: number } | null = null;
+
     const paint = () => {
         queued = false;
         if (dead || !source) return;
+        if (idle) paintIdle(); else paintFilm();
+    };
+    const paintIdle = () => {
+        const { count, idle: loop, fps } = source!;
+        const now = performance.now();
+        const every = (1000 / fps) * stride;
+        // Solo avanza si el siguiente ya está listo: si el equipo no alcanza va más lento, pero no salta
+        const next = (beat + stride) % loop;
+        if (now - beatAt >= every - 3 && has(count + beat) && has(count + next)) {
+            beatAt = now - beatAt > every * 2 ? now : beatAt + every;
+            beat = next;
+            source!.pump();
+        }
+        const slot = slots.find((s) => s.frame === count + beat);
+        if (slot) draw(slot, null, 0, 0, 0, 0);
+        paintSoon();
+    };
+    const paintFilm = () => {
+        const s = source!;
         const c = focus();
         let best: Slot | null = null;
-        for (const s of slots) if (s.frame >= 0 && (!best || Math.abs(s.frame - c) < Math.abs(best.frame - c))) best = s;
-        if (!best) return;
+        for (const o of slots) if (o.frame >= 0 && o.frame < s.count && (!best || Math.abs(o.frame - c) < Math.abs(best.frame - c))) best = o;
+        // Al salir de la espera, se sigue viendo hasta que haya un cuadro cercano de la película
+        if (!best || (leaving && !leaving.since && Math.abs(best.frame - c) > 3)) return;
         current = best.frame;
-        const sec = best.frame / source.fps;
+        const sec = best.frame / s.fps;
         // Entrada: el cuadro siguiente, corrido hacia afuera lo que todavía le falta para llegar
-        const k = Math.round(sec * 30);
-        const slide = best.frame === c && k < FILM.slide.length ? (Math.max(0, sec - time) * 30 * FILM.slide[k]!) / 1920 : 0;
+        const n = Math.round(sec * 30);
+        const slide = best.frame === c && n < FILM.slide.length ? (Math.max(0, sec - time) * 30 * FILM.slide[n]!) / 1920 : 0;
         const hole = sec >= FILM.handoff + 0.12 ? FILM.radius * 2 : 0;
-        const key = `${best.frame}|${slide.toFixed(5)}|${canvas.width}|${shownLight}`;
+        let from: Slot | undefined;
+        let x = 0;
+        if (leaving) {
+            leaving.since ||= performance.now();
+            from = slots.find((o) => o.frame === leaving!.frame);
+            x = 1 - (performance.now() - leaving.since) / FADE;
+            if (!from || x <= 0) { leaving = null; x = 0; } else paintSoon();
+        }
+        draw(best, x > 0 ? from! : null, x, slide, hole, orbAt(sec));
+        post({ type: 'shown', t: best.frame === c ? time : sec, frame: slide ? time : sec });
+    };
+    const draw = (a: Slot, b: Slot | null, x: number, slide: number, hole: number, cy: number) => {
+        const key = `${a.frame}|${b?.frame}|${x.toFixed(2)}|${slide.toFixed(5)}|${canvas.width}|${shownLight}`;
         if (key === drawn) return;
         drawn = key;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.useProgram(show.prog);
-        gl.bindTexture(gl.TEXTURE_2D, best.tex);
-        gl.uniform1f(show.light, shownLight ? 1 : 0);
-        gl.uniform2f(show.px, 1 / source.w, 1 / source.h);
-        gl.uniform1f(show.cy, orbAt(sec));
+        if (b) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, a.tex);
+        gl.uniform1f(show.x, b ? x : 0);
+        gl.uniform1f(show.cy, cy);
         gl.uniform1f(show.hole, hole);
-        gl.uniform1f(show.ratio, FILM.ratio);
         gl.uniform1f(show.slide, slide);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        post({ type: 'shown', t: slide ? time : sec });
     };
 
     // ================================ Fuentes ================================
@@ -264,7 +316,7 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
                         got++;
                         failures = 0;
                         // Si se baja muy rápido, un cuadro ya pasado sirve igual mientras acerque la imagen a donde se está
-                        if (!has(i) && (inWindow(i) || Math.abs(i - focus()) + 3 < Math.abs(current - focus()))) store(i, frame);
+                        if (!has(i) && (inWindow(i) || (!idle && i < index.main && Math.abs(i - focus()) + 3 < Math.abs(current - focus())))) store(i, frame);
                     }
                     frame.close();
                     feed.pump();
@@ -289,7 +341,7 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
             decoder.flush().then(() => { pending.clear(); feed.pump(); }, () => undefined);
         };
         const feed: Source = {
-            count: index.sizes.length, fps: index.fps, w: index.w, h: index.h, loaded: true,
+            count: index.main, idle: index.sizes.length - index.main, fps: index.fps, w: index.w, h: index.h, loaded: true,
             pump() {
                 if (dead || source !== feed) return;
                 clearTimeout(timer);
@@ -297,13 +349,13 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
                     let want = -1;
                     for (const i of missing()) if (!pending.has(i)) { want = i; break; }
                     if (want < 0) break;
-                    const key = want - (want % index.gop);
+                    const key = index.keys.findLast((q) => q <= want)!;
                     if (next < 0 || next > want || next < key) next = key;
                     if (!decoder || decoder.state === 'closed') open();
                     // De `next` al que se quiere: los intermedios también se decodifican (dependen unos de otros)
                     const start = starts[next]!;
                     decoder!.decode(new EncodedVideoChunk({
-                        type: next % index.gop ? 'delta' : 'key', timestamp: next * STEP_US, data: data.subarray(start, start + index.sizes[next]!),
+                        type: index.keys.includes(next) ? 'key' : 'delta', timestamp: next * STEP_US, data: data.subarray(start, start + index.sizes[next]!),
                     }));
                     pending.add(next);
                     next = next + 1 < index.sizes.length ? next + 1 : -1;
@@ -323,23 +375,24 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
     /** Imágenes sueltas (respaldo). */
     async function useImages(): Promise<void> {
         const wanted = light;
-        const { count, fps, w, h } = FILM.images[set];
-        const blobs: (Blob | undefined)[] = new Array(count);
+        const { count, idle: loop, fps, w, h } = FILM.images[set];
+        const total = count + loop;
+        const blobs: (Blob | undefined)[] = new Array(total);
         let nextLoad = 0;
         let done = 0;
         await Promise.all(Array.from({ length: 6 }, async () => {
-            while (nextLoad < count) {
+            while (nextLoad < total) {
                 const i = nextLoad++;
                 const get = () => fetch(`${name()}/${String(i).padStart(3, '0')}.webp`).then((r) => (r.ok ? r.blob() : undefined), () => undefined);
                 blobs[i] = await get() ?? await get();
-                if (light === wanted) post({ type: 'progress', value: ++done / count });
+                if (light === wanted) post({ type: 'progress', value: ++done / total });
             }
         }));
         if (light !== wanted || dead) return;
         if (!blobs.some(Boolean)) { post({ type: 'failed' }); return; }
         const busy = new Set<number>();
         const feed: Source = {
-            count, fps, w, h, loaded: true,
+            count, idle: loop, fps, w, h, loaded: true,
             pump() {
                 if (dead || source !== feed) return;
                 for (const i of missing()) {
@@ -451,11 +504,25 @@ export function createEngine(canvas: OffscreenCanvas | HTMLCanvasElement, option
 
     return {
         seek(t: number) {
-            if (t === time) return;
-            dir = t > time ? 1 : -1;
+            if (idle) {
+                idle = false;
+                leaving = source ? { frame: source.count + beat, since: 0 } : null;
+                current = -99;
+            } else if (t === time) return;
+            dir = t >= time ? 1 : -1;
             time = t;
             source?.pump();
             if (software) move();
+            paintSoon();
+        },
+        /** El primer cuadro del bucle es igual al de FILM.hold: hay que llegar ahí antes. */
+        idle() {
+            if (idle) return;
+            idle = true;
+            leaving = null;
+            beat = 0;
+            beatAt = performance.now();
+            source?.pump();
             paintSoon();
         },
         /** Cambia de tema: se siguen viendo los brazos actuales hasta tener los nuevos. */

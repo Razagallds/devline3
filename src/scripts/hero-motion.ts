@@ -5,8 +5,8 @@
  *    palabra y "software" toma el color de marca.
  * 2. Ambiente (en bucle, solo mientras el hero está a la vista): las estrellas titilan y unas
  *    partículas recorren las órbitas.
- * 3. Brazos: entran desde los lados y el hero queda fijo (CSS, `.hero-track`) mientras avanzan con el
- *    scroll: forman la energía y sueltan el neutrón, que baja hasta "Servicios". Ver `film()`.
+ * 3. Brazos: entran desde los lados, forman el plasma y se quedan así, con el plasma girando. Al bajar, el hero
+ *    queda fijo (CSS, `.hero-track`) mientras sueltan el neutrón, que baja hasta "Servicios". Ver `film()`.
  *
  * Sin JS o con "reducir movimiento" no corre: el CSS muestra el hero completo (ver main.ts).
  * En pantallas chicas hay menos partículas y el video es más liviano.
@@ -128,14 +128,17 @@ function poster(root: HTMLElement): void {
     window.addEventListener('devline:theme', set);
 }
 
-/** Segundos que tardan los brazos en entrar. */
-const ENTER = 1.25;
+/** Velocidad de la animación al cargar, respecto del video: mientras entran los brazos y después. */
+const SPEED = [0.64, 1.1] as const;
+/** Cuánto se apura si alguien baja antes de que termine de formarse el plasma. */
+const HURRY = 4;
 /** Segundos que toma, como mínimo, recorrer el tramo fijo: si se baja de golpe, la animación se ve entera. */
-const FASTEST = 1.1;
+const FASTEST = 0.8;
 
 /**
  * Los brazos: la película la descarga, decodifica y dibuja film-engine.ts en un hilo aparte; aquí se decide en qué
- * segundo va. Entran solos cuando todo está cargado (la pantalla de carga espera por ellos) y siguen con el scroll.
+ * segundo va. Cuando todo está cargado (la pantalla de carga espera por ellos) entran y forman el plasma solos; ahí
+ * esperan, con el plasma en movimiento, y el resto sigue con el scroll.
  */
 function film(root: HTMLElement): void {
     const box = root.querySelector<HTMLElement>('.hero__film');
@@ -160,10 +163,11 @@ function film(root: HTMLElement): void {
     // La pantalla de carga no se va hasta que esto termine (o pasen 25 s, si la conexión es muy lenta)
     hold(Promise.all([player.ready, neutron?.ready]), { progress: player.progress, weight: 8, max: 25_000 });
 
-    /** Scroll suavizado (px desde el inicio del hero) y avance de la entrada (0–1). */
+    /** Scroll suavizado (px desde el inicio del hero) y segundo de la película. */
     let y = 0;
-    let enter = 0;
-    let entering = false;
+    let t = 0;
+    /** Cargando, animación de inicio, en espera con el plasma girando, o siguiendo al scroll. */
+    let phase: 'wait' | 'intro' | 'hold' | 'scroll' = 'wait';
     let pinned = 1; // scroll en el que el hero se suelta
     let landing = 2; // scroll en el que el neutrón aterriza
     let radius = 60;
@@ -196,16 +200,15 @@ function film(root: HTMLElement): void {
         wake();
     };
 
-    /** Segundo de la película. En el tramo fijo, el final es para la caída, que si no pasa muy rápido. */
+    /** Segundo de la película según el scroll. En el tramo fijo, el final es para la caída, que si no pasa muy rápido. */
     const timeAt = (at: number): number => {
         const p = at / pinned;
-        const t = p < 0.86 ? mix(FILM.enter, 6.1, p / 0.86)
-            : p < 1 ? mix(6.1, FILM.unpin, (p - 0.86) / 0.14)
+        return p < 0.78 ? mix(FILM.hold, 6.15, p / 0.78)
+            : p < 1 ? mix(6.15, FILM.unpin, (p - 0.78) / 0.22)
                 : mix(FILM.unpin, FILM.end, clamp((at - pinned) / (window.innerHeight * 0.35)));
-        return Math.max(0, t - FILM.enter * (1 - enter));
     };
 
-    const place = (t: number) => {
+    const place = () => {
         if (!neutron) return;
         const done = y >= landing - 1;
         dot.classList.toggle('is-on', done);
@@ -239,19 +242,39 @@ function film(root: HTMLElement): void {
         if (slowTicks > 18) { neutron?.lite(); slowTicks = -Infinity; }
         // Un tirón de la página frena la animación un instante, pero no le hace saltar cuadros
         const dt = Math.min(ms, 34) / 1000;
-        // La entrada espera a que se dibuje lo anterior: en un equipo lento va más despacio, pero no salta
-        if (entering && timeAt(y) - player.shown() < 0.045) enter = Math.min(1, enter + dt / ENTER);
         const target = scrolled();
         let step = (target - y) * (1 - Math.exp(-dt / 0.1));
-        if (Math.min(y, target) < pinned && target < pinned + window.innerHeight * 0.5) {
+        const visible = target < pinned + window.innerHeight * 0.5;
+        if (Math.min(y, target) < pinned && visible) {
             const most = (pinned * dt) / FASTEST;
             step = Math.min(most, Math.max(-most, step));
         }
         y = Math.abs(target - y) < 0.3 ? target : y + step;
-        const t = timeAt(y);
-        player.seek(t);
-        place(t);
-        if (y === target && (!entering || enter === 1)) { gsap.ticker.remove(tick); awake = false; }
+
+        if (phase === 'intro') {
+            const hurry = target > 0;
+            // Espera a que se dibuje lo anterior: en un equipo lento va más despacio, pero no salta. Con apuro, sí puede
+            if (hurry || t - player.shown() < (t < 1 ? 0.045 : 0.1)) {
+                t += dt * mix(SPEED[0], SPEED[1], smooth(clamp((t - 0.7) / 0.4))) * (hurry ? HURRY : 1);
+            }
+            if (t >= FILM.hold || !visible) {
+                t = FILM.hold;
+                phase = 'hold';
+            }
+            player.seek(t);
+            if (phase === 'hold') player.idle();
+        }
+        if (phase === 'hold' && y > 0) phase = 'scroll';
+        if (phase === 'scroll') {
+            t = timeAt(y);
+            player.seek(t);
+            if (y === 0) {
+                phase = 'hold';
+                player.idle();
+            }
+        }
+        place();
+        if (y === target && phase !== 'intro') { gsap.ticker.remove(tick); awake = false; }
     };
     const wake = () => {
         if (awake) return;
@@ -267,6 +290,10 @@ function film(root: HTMLElement): void {
     // Entran cuando la película está lista y la pantalla de carga ya se abrió
     void Promise.all([player.ready, entered]).then(([ok]) => {
         if (!ok) return;
-        window.setTimeout(() => { entering = true; wake(); }, 250);
+        window.setTimeout(() => {
+            y = scrolled(); // si la página se abre más abajo, no hay entrada que mostrar
+            phase = y > 0 ? 'scroll' : 'intro';
+            wake();
+        }, 250);
     });
 }

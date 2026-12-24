@@ -323,7 +323,7 @@ body .site-header.is-open { background: var(--paper); }
 /* La sección queda fija mientras las manos avanzan; al final del recorrido sigue la página.
    --hero-top (hero-motion.ts) compensa las pantallas donde el hero es más alto que la ventana. */
 @media (prefers-reduced-motion: no-preference) {
-    .js .hero-track::after { content: ""; display: block; height: 100vh; }  /* largo del recorrido fijo */
+    .js .hero-track::after { content: ""; display: block; height: 60vh; }  /* largo del recorrido fijo */
     .js .hero-track .hero { position: sticky; top: var(--hero-top, 0px); }
 }
 .hero {
