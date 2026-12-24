@@ -57,13 +57,14 @@ const year = new Date().getFullYear();
             try { t = localStorage.getItem('devline-theme'); } catch (e) {}
             if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             d.dataset.theme = t;
-            // Pantalla de carga solo en la primera página de la sesión (loader.ts). Respaldo: 6 s.
+            // Pantalla de carga en la primera página de la sesión y la primera vez que se abre la portada, que
+            // descarga su película (loader.ts). Respaldo de 6 s, por si ese archivo no llega a cargar.
             var first = false;
-            try { first = !sessionStorage.getItem('devline-loaded'); } catch (e) {}
+            try { first = !sessionStorage.getItem('devline-loaded') || (location.pathname === '/' && !sessionStorage.getItem('devline-home')); } catch (e) {}
             if (first) {
                 d.classList.add('is-loading');
                 setTimeout(function () {
-                    if (!d.classList.contains('is-loading')) return;
+                    if (!d.classList.contains('is-loading') || d.hasAttribute('data-loader')) return;
                     d.classList.remove('is-loading');
                     dispatchEvent(new Event('devline:ready'));
                 }, 6000);
