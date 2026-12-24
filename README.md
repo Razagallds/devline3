@@ -115,8 +115,8 @@ y ejecuta `npm run logo` si cambias el logo (`src/lib/logo.ts`). Todos los color
 
 **Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s, ambiente en bucle
 (estrellas y partículas) y manos que avanzan con el scroll mientras el hero queda fijo. Al final sueltan el neutrón
-(`src/scripts/neutron.ts`), que baja hasta el título de "Servicios". Las manos salen de un video
-convertido en fotogramas con `python3 tools/build-film.py video.mp4`; el largo del recorrido es la altura de
+(`src/scripts/neutron.ts`), que baja hasta el título de "Servicios". Las manos salen de tres videos
+(oscuro, claro y transparente) convertidos en fotogramas con `python3 tools/build-film.py oscuro.mp4 claro.mp4 transparente.webm`; el largo del recorrido es la altura de
 `.hero-track::after` en `app.css`. Con "reducir movimiento" o sin WebGL queda la imagen inicial.
 
 **Animaciones de las secciones:** `src/scripts/sections.ts` (GSAP + ScrollTrigger, en todas las páginas).
