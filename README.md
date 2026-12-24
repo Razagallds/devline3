@@ -113,11 +113,20 @@ Ver `.env.example` para la lista completa de variables.
 `--accent` (texto y detalles) en los dos bloques, el claro (`:root`) y el oscuro (`:root[data-theme="dark"]`),
 y ejecuta `npm run logo` si cambias el logo (`src/lib/logo.ts`). Todos los colores son variables: no escribas colores sueltos en los estilos.
 
-**Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP). Intro de ~2.6 s, ambiente en bucle
-(estrellas y partículas) y manos que avanzan con el scroll mientras el hero queda fijo. Al final sueltan el neutrón
-(`src/scripts/neutron.ts`), que baja hasta el título de "Servicios". Las manos salen de tres videos
-(oscuro, claro y transparente) convertidos en fotogramas con `python3 tools/build-film.py oscuro.mp4 claro.mp4 transparente.webm`; el largo del recorrido es la altura de
-`.hero-track::after` en `app.css`. Con "reducir movimiento" o sin WebGL queda la imagen inicial.
+**Animación del hero de la portada:** `src/scripts/hero-motion.ts` (GSAP) maneja la intro, el ambiente en bucle
+(estrellas y partículas) y en qué momento va la película de los brazos: entran solos al cargar y siguen con el scroll
+mientras el hero queda fijo. Al final sueltan el neutrón (`src/scripts/neutron.ts`), que baja hasta "Servicios".
+
+- La película la descarga, decodifica y dibuja `src/scripts/film-engine.ts` en un hilo aparte (WebCodecs + WebGL).
+  Tiempos y medidas del video: `src/scripts/film-config.ts`.
+- Los videos (oscuro, claro y transparente) se preparan con
+  `python3 tools/build-film.py oscuro.mp4 claro.mp4 transparente.webm`.
+- La pantalla de carga (`src/scripts/loader.ts`) espera a que todo esté descargado y listo. Otros scripts pueden
+  sumarse con `hold()`.
+- El largo del recorrido es la altura de `.hero-track::after` en `app.css`.
+- Con "reducir movimiento" o sin WebGL queda una imagen fija.
+- Para revisar que la animación no salte, abre la portada con `?film=debug`: `window.__film` guarda cada posición
+  dibujada (milisegundo y segundo de la película).
 
 **Animaciones de las secciones:** `src/scripts/sections.ts` (GSAP + ScrollTrigger, en todas las páginas).
 Toma el control de `data-reveal`: los títulos suben palabra por palabra, las capturas se descubren con una

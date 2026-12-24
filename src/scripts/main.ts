@@ -98,7 +98,9 @@ if (hero && finePointer && !reduceMotion) {
             l.x += (gx - l.x) * 0.08;
             l.y += (gy - l.y) * 0.08;
             if (Math.abs(gx - l.x) > 0.05 || Math.abs(gy - l.y) > 0.05) moving = true;
-            l.el.style.transform = `translate3d(${l.x.toFixed(2)}px, ${l.y.toFixed(2)}px, 0)`;
+            // En píxeles enteros de la pantalla: a medio píxel, el texto y los brazos se ven blandos
+            const px = (v: number) => Math.round(v * devicePixelRatio) / devicePixelRatio;
+            l.el.style.transform = `translate3d(${px(l.x)}px, ${px(l.y)}px, 0)`;
         });
         raf = moving ? requestAnimationFrame(tick) : 0;
     };

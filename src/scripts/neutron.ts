@@ -20,6 +20,8 @@ export interface Neutron {
     size(r: number): void;
     /** Menos resolución, para equipos lentos. */
     lite(): void;
+    /** El remolino ya está cargado y dibujado una vez (así no se traba al aparecer). */
+    ready: Promise<unknown>;
 }
 
 const FRAG = `
@@ -83,8 +85,9 @@ export function createNeutron(dir: string): Neutron | null {
     const u = Object.fromEntries(['res', 'time', 'trail', 'light', 'orb'].map((k) => [k, gl.getUniformLocation(prog, k)]));
 
     // Una textura por tema: 0 oscuro, 1 claro
-    (['dark', 'light'] as const).forEach((theme, unit) => {
+    const ready = Promise.all((['dark', 'light'] as const).map((theme, unit) => new Promise<void>((resolve) => {
         const img = new Image();
+        img.onerror = () => resolve();
         img.onload = () => {
             gl.activeTexture(gl.TEXTURE0 + unit);
             gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -92,16 +95,17 @@ export function createNeutron(dir: string): Neutron | null {
                 gl.texParameteri(gl.TEXTURE_2D, k, v);
             }
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+            resolve();
         };
         img.src = `${dir}/orb-${theme}.webp`;
-    });
+    }))).then(() => render());
 
     canvas.className = 'neutron';
     canvas.setAttribute('aria-hidden', 'true');
     document.body.append(canvas);
 
     let base = 1;
-    let quality = 1.25;
+    let quality = 1.75;
     let trail = 0;
     let visible = false;
     const render = () => {
@@ -120,6 +124,7 @@ export function createNeutron(dir: string): Neutron | null {
         canvas.style.visibility = 'hidden';
     };
     return {
+        ready,
         lite() { quality = 0.7; this.size(base); },
         size(r) {
             base = r;
